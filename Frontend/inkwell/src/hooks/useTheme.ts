@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import { THEME_STORAGE_KEY } from "../config";
 
 export type Theme = "light" | "dark";
-
-const STORAGE_KEY = "inkwell-theme";
 
 /** Reads the theme applied by the inline script in index.html (falls back to system preference). */
 function currentTheme(): Theme {
@@ -24,7 +23,7 @@ export function useTheme() {
     setTheme((prev) => {
       const next: Theme = prev === "dark" ? "light" : "dark";
       try {
-        localStorage.setItem(STORAGE_KEY, next);
+        localStorage.setItem(THEME_STORAGE_KEY, next);
       } catch {
         /* storage unavailable (private mode) - theme still applies for this session */
       }

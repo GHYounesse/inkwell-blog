@@ -1,0 +1,36 @@
+/**
+ * Shared Tailwind class strings, so the same control looks the same everywhere.
+ * Change one here to restyle it across the whole app.
+ */
+
+const button =
+  "inline-flex items-center justify-center rounded-md px-5 py-2.5 font-sans text-[0.95rem] font-semibold whitespace-nowrap transition-colors";
+
+/** Brand orange with dark text (white on #F97316 fails contrast; slate-900 passes). */
+export const btnPrimary = `${button} bg-accent text-slate-900 hover:bg-accent-hover`;
+
+export const btnQuiet = `${button} border border-line-strong text-ink hover:border-ink`;
+
+/** Smaller variant of btnQuiet for the header. */
+export const btnQuietSmall = `${btnQuiet} !px-4 !py-1.5 !text-sm`;
+
+/** Plain text link, underlined in a quiet colour. */
+export const textLink =
+  "font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-accent";
+
+/** Bold link with an orange underline, for the one next step on a section. */
+export const emphasisLink =
+  "font-semibold text-ink underline decoration-accent decoration-2 underline-offset-4 hover:text-accent-ink";
+
+/** Navigation link: underlined in orange while it is the current page. */
+export function navLink(isActive: boolean): string {
+  return `py-1 text-[0.95rem] font-medium underline-offset-[10px] transition-colors hover:text-ink ${
+    isActive ? "text-ink underline decoration-accent decoration-2" : "text-ink-2 no-underline"
+  }`;
+}
+
+export const inputClass =
+  "mt-1.5 block w-full rounded-md border border-line-strong bg-surface px-3.5 py-2.5 font-sans text-base text-ink focus:border-ink";
+
+/** Large section / page headings. */
+export const headingXl = "text-4xl font-bold text-ink sm:text-5xl";

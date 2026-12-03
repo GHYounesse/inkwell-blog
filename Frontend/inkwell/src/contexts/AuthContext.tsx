@@ -1,6 +1,7 @@
 import { createContext, useState } from "react";
 import type { ReactNode } from "react";
 import API from "../api/axios";
+import { ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY } from "../config";
 
 interface AuthContextType {
   login: (username: string, password: string) => Promise<void>;
@@ -17,15 +18,15 @@ type Props = {
 
 export const AuthProvider = ({ children }: Props) => {
   const [isAuthenticated, setIsAuthenticated] = useState(
-    () => !!localStorage.getItem("access"),
+    () => !!localStorage.getItem(ACCESS_TOKEN_KEY),
   );
 
   const login = async (username: string, password: string) => {
     try {
-      const res = await API.post("token/", { username, password });
+      const res = await API.post("users/token/", { username, password });
 
-      localStorage.setItem("access", res.data.access);
-      localStorage.setItem("refresh", res.data.refresh);
+      localStorage.setItem(ACCESS_TOKEN_KEY, res.data.access);
+      localStorage.setItem(REFRESH_TOKEN_KEY, res.data.refresh);
 
       setIsAuthenticated(true);
     } catch (error) {
@@ -35,8 +36,8 @@ export const AuthProvider = ({ children }: Props) => {
   };
 
   const logout = () => {
-    localStorage.removeItem("access");
-    localStorage.removeItem("refresh");
+    localStorage.removeItem(ACCESS_TOKEN_KEY);
+    localStorage.removeItem(REFRESH_TOKEN_KEY);
     setIsAuthenticated(false);
   };
 
