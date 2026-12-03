@@ -1,73 +1,55 @@
-# React + TypeScript + Vite
+# Inkwell frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19, TypeScript, Vite and Tailwind CSS v4. Talks to the Django API in `Backend/Inkwell`.
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```powershell
+npm install
+npm run dev      # http://localhost:5173
+npm test         # Vitest
+npm run lint
+npm run build
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+The API URL comes from `VITE_API_URL` and defaults to `http://127.0.0.1:8000/api/`.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Where to change things
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+| I want to change… | Edit |
+| --- | --- |
+| Landing page wording | `src/content/landing.ts` |
+| Site name, tagline, nav labels, footer text | `src/content/site.ts` |
+| Posts feed and login wording | `src/content/pages.ts` |
+| Colors, dark mode values | `src/styles/theme.css` (CSS variables) |
+| Which Tailwind utility maps to which token | `@theme inline` block in `src/index.css` |
+| Button, link and input styles | `src/lib/ui.ts` |
+| Page widths and section spacing | `src/components/ui/Container.tsx`, `Section.tsx` |
+| URLs and query-string names | `src/routes.ts` |
+| Page size, storage keys | `src/config.ts` |
+| API calls | `src/api/blog.ts` |
+
+## How it is organised
+
 ```
+src/
+  content/      All user-facing text, grouped by page
+  components/
+    ui/         Small shared pieces: Container, Section, StatusMessage, PostMeta, FormField…
+    landing/    One file per landing-page section
+    posts/      Pieces of the posts feed
+  pages/        Thin pages that fetch data and compose components
+  hooks/        useRequest (loading / error / ready) and the hooks built on it
+  api/          One function per endpoint
+  lib/          Pure helpers (formatting, shared class strings)
+```
+
+Add a landing section: create a component in `components/landing/`, add its text to
+`content/landing.ts`, and place it in `pages/Landing.tsx`.
+
+Add a page: create it in `pages/`, add its path to `routes.ts` and a `<Route>` in `App.tsx`.
+
+Add an endpoint: add a function to `api/blog.ts`, then a hook that wraps it in `useRequest`.
+
+## Tests
+
+Tests sit next to the code (`*.test.ts` / `*.test.tsx`). Pages are tested with the API module
+mocked, so no server is needed.
