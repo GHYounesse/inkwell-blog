@@ -4,8 +4,11 @@ import Footer from "./components/Footer";
 import Header from "./components/Header";
 import { AuthContext } from "./contexts/AuthContext";
 import Landing from "./pages/Landing";
+import ForgotPassword from "./pages/ForgotPassword";
 import Login from "./pages/Login";
 import Posts from "./pages/Posts";
+import Register from "./pages/Register";
+import ResetPassword from "./pages/ResetPassword";
 import { routes } from "./routes";
 
 function App() {
@@ -23,6 +26,9 @@ function App() {
           <Route path={routes.home} element={showLanding ? <Landing /> : <Posts />} />
           <Route path={routes.posts} element={<Posts />} />
           <Route path={routes.login} element={<Login />} />
+          <Route path={routes.register} element={<Register />} />
+          <Route path={routes.forgotPassword} element={<ForgotPassword />} />
+          <Route path={routes.resetPassword} element={<ResetPassword />} />
         </Routes>
       </main>
       <Footer minimal={!showLanding} />

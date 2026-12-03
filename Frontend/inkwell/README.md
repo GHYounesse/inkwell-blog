@@ -18,7 +18,8 @@ The API URL comes from `VITE_API_URL` and defaults to `http://127.0.0.1:8000/api
 | --- | --- |
 | Landing page wording | `src/content/landing.ts` |
 | Site name, tagline, nav labels, footer text | `src/content/site.ts` |
-| Posts feed and login wording | `src/content/pages.ts` |
+| Posts feed, login, register and password-reset wording | `src/content/pages.ts` |
+| Look of the log in / register / reset pages | `src/components/auth/AuthLayout.tsx` |
 | Colors, dark mode values | `src/styles/theme.css` (CSS variables) |
 | Which Tailwind utility maps to which token | `@theme inline` block in `src/index.css` |
 | Button, link and input styles | `src/lib/ui.ts` |
