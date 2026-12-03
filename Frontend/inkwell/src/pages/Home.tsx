@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import API from "../api/axios";
-import { Post } from "../types/index";
+import type { Post } from "../types/index";
 
 export default function Home() {
   const [posts, setPosts] = useState<Post[]>([]);
@@ -16,7 +16,7 @@ export default function Home() {
       <h1>Posts</h1>
 
       {posts.map((post) => (
-        <div key={post.id}>
+        <div key={post.id} className="post-card">
           <h3>{post.title}</h3>
           <p>{post.content}</p>
           <p>❤️ {post.total_likes}</p>
