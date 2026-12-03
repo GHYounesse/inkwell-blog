@@ -34,7 +34,10 @@ export function navLink(isActive: boolean): string {
 }
 
 export const inputClass =
-  "mt-1.5 block w-full rounded-md border border-line-strong bg-surface px-3.5 py-2.5 font-sans text-base text-ink focus:border-ink";
+  "block w-full rounded-none border-0 border-b border-line-strong bg-transparent px-0 py-2.5 font-sans text-base text-ink transition-colors focus:border-accent";
+
+/** The line under "Already have an account?"-style switches between auth pages. */
+export const authSwitch = "mt-8 border-t border-line pt-5 font-serif text-ink-2";
 
 /** Large section / page headings. */
 export const headingXl = "text-4xl font-bold text-ink sm:text-5xl";

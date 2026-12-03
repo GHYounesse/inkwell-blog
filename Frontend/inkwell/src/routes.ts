@@ -3,6 +3,10 @@ export const routes = {
   home: "/",
   posts: "/posts",
   login: "/login",
+  register: "/register",
+  forgotPassword: "/forgot-password",
+  /** The link in the reset email. Matches the URL the backend builds. */
+  resetPassword: "/reset-password/:uid/:token",
 } as const;
 
 /** Query-string parameters understood by the posts page. */
