@@ -138,9 +138,77 @@
   animation: settle-in 0.7s ease-out 0.55s both;
 }
 
+/*
+ * Ruled manuscript paper behind the hero and the closing band. The lines take
+ * the text colour of the element, so they work in light and dark mode, and
+ * drift down by exactly one line height per loop so the loop has no seam.
+ */
+@keyframes drift-lines {
+  to {
+    background-position-y: var(--rule-gap);
+  }
+}
+
+.ruled-paper {
+  --rule-gap: 2.25rem;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--rule-gap) - 1px),
+    color-mix(in srgb, currentColor 13%, transparent) calc(var(--rule-gap) - 1px),
+    color-mix(in srgb, currentColor 13%, transparent) var(--rule-gap)
+  );
+  mask-image: linear-gradient(to bottom, transparent, #000 25%, #000 70%, transparent);
+  animation: drift-lines 90s linear infinite;
+}
+
+/* A row's top rule is drawn left to right when the row scrolls into view. */
+.draw-rule-x {
+  position: relative;
+}
+
+.draw-rule-x::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--color-line);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.draw-rule-x[data-seen="true"]::before {
+  transform: scaleX(1);
+}
+
+/* A title underline that grows from the left while its row is hovered. */
+.hover-underline {
+  background: linear-gradient(var(--color-accent), var(--color-accent)) no-repeat left bottom / 0% 2px;
+  box-decoration-break: clone;
+  transition: background-size 0.35s ease;
+}
+
+.group:hover .hover-underline,
+.group:focus-within .hover-underline {
+  background-size: 100% 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .draw-rule-x::before {
+    transform: none;
+    transition: none;
+  }
+
+  .hover-underline {
+    transition: none;
+  }
+
   .margin-rule,
-  .page-text {
+  .page-text,
+  .ruled-paper {
     animation: none;
   }
 }

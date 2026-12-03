@@ -15,6 +15,12 @@ export const landing = {
     },
     errorText: "The latest posts could not be loaded right now. Check back in a moment.",
     moreFrom: "More from",
+    pager: {
+      label: "Featured posts",
+      previous: "Previous",
+      next: "Next",
+      position: (current: number, total: number) => `${current} of ${total}`,
+    },
   },
 
   trending: {

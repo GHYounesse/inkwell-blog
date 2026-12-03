@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useInView } from "../../hooks/useInView";
 import { landing } from "../../content/landing";
 import { emphasisLink, headingXl } from "../../lib/ui";
 import { routes } from "../../routes";
@@ -16,15 +17,21 @@ type Props = {
 const { title, intro, browseAll, empty, error } = landing.trending;
 
 /** Column layout shared by real rows and loading rows, so they line up. */
-const rowLayout = "grid gap-x-6 gap-y-3 border-t border-line py-8 sm:grid-cols-[4.5rem_1fr_11rem]";
+const rowLayout = "draw-rule-x grid gap-x-6 gap-y-3 py-8 sm:grid-cols-[4.5rem_1fr_11rem]";
 
 /** Trending is a ranking by likes, so the numerals here are real information. */
 function Row({ post, rank }: { post: LandingPost; rank: number }) {
+  const [ref, seen] = useInView<HTMLLIElement>();
+
   return (
-    <li className={rowLayout}>
+    <li
+      ref={ref}
+      data-seen={seen}
+      className={`${rowLayout} group`}
+    >
       <span
         aria-label={`Number ${rank}`}
-        className="font-serif text-5xl leading-none font-light text-muted sm:text-6xl"
+        className="font-serif text-5xl leading-none font-light text-muted transition-colors duration-300 group-hover:text-accent-ink sm:text-6xl"
       >
         {rank}
       </span>
@@ -33,7 +40,7 @@ function Row({ post, rank }: { post: LandingPost; rank: number }) {
         <div className="min-w-0 flex-1">
           <CategoryLink name={post.category} />
           <h3 className="mt-1 text-2xl leading-snug font-bold text-ink sm:text-[1.75rem]">
-            {post.title}
+            <span className="hover-underline">{post.title}</span>
           </h3>
           <p className="mt-2 max-w-[62ch] font-serif leading-relaxed text-ink-2">{post.excerpt}</p>
         </div>

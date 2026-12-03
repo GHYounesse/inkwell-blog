@@ -13,7 +13,7 @@ export default function Landing() {
 
   return (
     <>
-      <Hero status={request.status} lead={trending[0]} stats={data?.stats} />
+      <Hero status={request.status} posts={trending} stats={data?.stats} />
       <Trending status={request.status} posts={trending} />
       <Categories categories={data?.categories ?? []} />
       <Features />

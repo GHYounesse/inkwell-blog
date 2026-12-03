@@ -39,14 +39,17 @@ export default function ManuscriptPage({ status, post }: Props) {
       : emptyPage.text;
 
   return (
-    <div className="relative">
-      {/* A second sheet underneath, so it reads as a stack of pages. */}
+    <div className="group relative">
+      {/* A second sheet underneath, so it reads as a stack of pages. It fans out on hover. */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 translate-x-3 translate-y-3 rotate-[1.2deg] rounded-[3px] border border-line bg-surface-2"
+        className="absolute inset-0 translate-x-3 translate-y-3 rotate-[1.2deg] rounded-[3px] border border-line bg-surface-2 transition-transform duration-500 ease-out group-hover:translate-x-5 group-hover:translate-y-4 group-hover:rotate-[2.6deg] motion-reduce:transition-none"
       />
 
-      <article className="relative overflow-hidden rounded-[3px] border border-line bg-surface shadow-page">
+      {/* Keyed so that turning to another post replays the margin rule and text animations. */}
+      <article
+        key={post?.id ?? status}
+        className="relative overflow-hidden rounded-[3px] border border-line bg-surface shadow-page">
         {/* The orange margin rule. Drawn by the animation in index.css. */}
         <span
           aria-hidden="true"

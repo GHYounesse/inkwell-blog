@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { landing as copy } from "../content/landing";
@@ -42,6 +43,15 @@ describe("Landing", () => {
     expect(await screen.findByRole("heading", { name: "Second" })).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { name: "Third" }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("link", { name: /Tech/ }).length).toBeGreaterThan(0);
+  });
+
+  it("turns the manuscript page to the next trending post", async () => {
+    api.getLanding = () => Promise.resolve(data);
+    renderLanding();
+    expect(await screen.findByRole("heading", { level: 2, name: "Third" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByRole("heading", { level: 2, name: "Second" })).toBeInTheDocument();
+    expect(screen.getByText("2 of 2")).toBeInTheDocument();
   });
 
   it("shows the empty message when nothing is trending", async () => {
