@@ -14,7 +14,11 @@ class Profile(models.Model):
         super().save(*args, **kwargs)
 
         if self.image and hasattr(self.image, "path"):
-            img = Image.open(self.image.path)
+            try:
+                img = Image.open(self.image.path)
+            except FileNotFoundError:
+                # e.g. the default avatar is not in MEDIA_ROOT yet (media/ is not in git)
+                return
 
             if img.height > 300 or img.width > 300:
                 img.thumbnail((300, 300))
