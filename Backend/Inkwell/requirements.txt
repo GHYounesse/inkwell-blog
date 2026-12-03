@@ -10,3 +10,7 @@ python-decouple==3.8
 sqlparse==0.5.5
 typing_extensions==4.15.0
 tzdata==2026.1
+django-filter==24.3
+drf-yasg==1.21.18
+django-cors-headers==4.9.0
+humanize==4.17.0
