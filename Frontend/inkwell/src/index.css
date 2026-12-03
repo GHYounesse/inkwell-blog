@@ -1,65 +1,146 @@
-/* Global base styles. Colours come from the tokens in styles/theme.css. */
+@import "@fontsource-variable/literata/opsz.css";
+@import "@fontsource-variable/literata/opsz-italic.css";
+@import "@fontsource-variable/instrument-sans/index.css";
+@import "tailwindcss";
+@import "./styles/theme.css";
+
+/* Dark mode is driven by <html data-theme="dark"> (see hooks/useTheme.ts and index.html). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * Map the Inkwell design tokens (styles/theme.css) onto Tailwind utilities.
+ * `inline` keeps the var() reference, so colours follow the active theme:
+ *   bg-surface, text-ink, border-line, bg-accent, text-primary, shadow-page ...
+ */
+@theme inline {
+  /* Literata is the voice of the site (headings and anything you read).
+     Instrument Sans is the quiet interface layer (nav, labels, buttons). */
+  --font-serif: 'Literata Variable', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Instrument Sans Variable', system-ui, 'Segoe UI', sans-serif;
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-light: var(--primary-light);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-light: var(--accent-light);
+  /* Brand orange is too light for small text on white; this is the readable variant. */
+  --color-accent-ink: var(--accent-ink);
+
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-secondary);
+  --color-surface-elevated: var(--surface-elevated);
+
+  --color-ink: var(--text-primary);
+  --color-ink-2: var(--text-secondary);
+  --color-muted: var(--text-muted);
+  --color-ink-inverse: var(--text-inverse);
+
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-link: var(--link);
+  --color-ring: var(--focus-ring);
+
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  --color-info: var(--info);
+  --color-highlight: var(--highlight);
+
+  --shadow-page: var(--shadow-md);
+}
 
 :root {
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: Georgia, 'Times New Roman', serif;
-  --mono: ui-monospace, Consolas, monospace;
-
-  font: 16px/1.6 var(--sans);
-  color: var(--text-primary);
-  background: var(--background);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  --accent-ink: #c2410c; /* 5.2:1 on white */
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+[data-theme="dark"] {
+  --accent-ink: var(--accent);
 }
 
-body {
-  margin: 0;
-  min-height: 100svh;
+@layer base {
+  *,
+  ::after,
+  ::before {
+    border-color: var(--border);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100svh;
+    background-color: var(--background);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  #root {
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  input::placeholder {
+    color: var(--text-muted);
+  }
 }
 
-#root {
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
+/*
+ * The one moment of motion: when the landing page opens, the margin rule is
+ * drawn down the manuscript page and the page text settles in behind it.
+ */
+@keyframes draw-rule {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
 }
 
-h1,
-h2,
-h3,
-h4 {
-  font-family: var(--heading);
-  color: var(--text-primary);
-  line-height: 1.2;
+@keyframes settle-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
-p {
-  color: var(--text-secondary);
+.margin-rule {
+  transform-origin: top;
+  animation: draw-rule 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.1s both;
 }
 
-a {
-  color: var(--link);
+.page-text {
+  animation: settle-in 0.7s ease-out 0.55s both;
 }
 
-a:hover {
-  color: var(--accent-hover);
-}
-
-:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
-code {
-  font-family: var(--mono);
-  background: var(--surface-secondary);
-  padding: 2px 6px;
-  border-radius: 4px;
+@media (prefers-reduced-motion: reduce) {
+  .margin-rule,
+  .page-text {
+    animation: none;
+  }
 }
