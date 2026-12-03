@@ -1,4 +1,4 @@
-# Django Blog App
+# Inkwell
 
 A full-featured blog application built with Django and Bootstrap. Supports user authentication, post management, categories, likes, bookmarks, comments, and a trending feed.
 
@@ -48,6 +48,8 @@ A full-featured blog application built with Django and Bootstrap. Supports user 
 ## Project Structure
 
 ```
+Backend/Inkwell/
+├── inkwell/            # Django project package (settings, urls, wsgi)
 ├── blog/
 │   ├── models.py        # Post, Comment, Categorie, Message
 │   ├── views.py         # All blog views (CBVs + function views)
