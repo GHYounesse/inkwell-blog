@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router-dom";
 import Footer from "./components/Footer";
 import Header from "./components/Header";
 import { AuthContext } from "./contexts/AuthContext";
@@ -10,6 +10,9 @@ import { routes } from "./routes";
 
 function App() {
   const auth = useContext(AuthContext);
+  const { pathname } = useLocation();
+  // Logged-out visitors see the landing page at "/", which gets the full footer.
+  const showLanding = pathname === routes.home && !auth?.isAuthenticated;
 
   return (
     <>
@@ -17,12 +20,12 @@ function App() {
       <main className="flex-1">
         <Routes>
           {/* Logged-out visitors get the landing page; logged-in users get the feed. */}
-          <Route path={routes.home} element={auth?.isAuthenticated ? <Posts /> : <Landing />} />
+          <Route path={routes.home} element={showLanding ? <Landing /> : <Posts />} />
           <Route path={routes.posts} element={<Posts />} />
           <Route path={routes.login} element={<Login />} />
         </Routes>
       </main>
-      <Footer />
+      <Footer minimal={!showLanding} />
     </>
   );
 }
