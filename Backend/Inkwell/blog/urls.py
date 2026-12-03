@@ -5,6 +5,7 @@ from .views.post import PostViewSet
 from .views.category import CategoryViewSet
 from .views.comment import CommentViewSet
 from .views.notification import NotificationViewSet
+from .views.landing import landing
 
 router = DefaultRouter()
 router.register(r'posts', PostViewSet, basename='post')
@@ -14,5 +15,6 @@ router.register(r'notifications', NotificationViewSet, basename='notifications')
 
 
 urlpatterns = [
+    path('landing/', landing, name='landing'),
     path('', include(router.urls)),
 ]

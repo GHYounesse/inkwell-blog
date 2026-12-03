@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     'rest_framework',
     "drf_yasg",
     "django_filters",
+    "corsheaders",
 ]
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
@@ -64,6 +65,7 @@ SIMPLE_JWT = {
 }
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -152,6 +154,11 @@ CRISPY_TEMPLATE_PACK = 'bootstrap4'
 
 
 FRONTEND_URL = config("FRONTEND_URL")
+
+
+CORS_ALLOWED_ORIGINS = [FRONTEND_URL.rstrip("/")]
+if DEBUG:
+    CORS_ALLOWED_ORIGINS += ["http://localhost:5173", "http://127.0.0.1:5173"]
 # Email Settings
 
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
