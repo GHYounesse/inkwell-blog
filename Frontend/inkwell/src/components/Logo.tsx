@@ -14,14 +14,14 @@ export default function Logo({ variant = "horizontal", height = 36 }: Props) {
   return (
     <span className="inline-flex">
       <img
-        className="block w-auto dark:hidden"
+        className="block w-auto transition-[height] duration-200 motion-reduce:transition-none dark:hidden"
         src={`${base}.png`}
         alt="Inkwell"
         height={height}
         style={{ height }}
       />
       <img
-        className="hidden w-auto dark:block"
+        className="hidden w-auto transition-[height] duration-200 motion-reduce:transition-none dark:block"
         src={`${base}-dark.png`}
         alt="Inkwell"
         height={height}

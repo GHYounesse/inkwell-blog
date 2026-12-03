@@ -8,7 +8,6 @@ export const site = {
 } as const;
 
 export const nav = {
-  home: "Home",
   posts: "Posts",
   login: "Log in",
   logout: "Log out",

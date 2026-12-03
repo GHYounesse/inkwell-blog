@@ -11,8 +11,12 @@ export const btnPrimary = `${button} bg-accent text-slate-900 hover:bg-accent-ho
 
 export const btnQuiet = `${button} border border-line-strong text-ink hover:border-ink`;
 
-/** Smaller variant of btnQuiet for the header. */
-export const btnQuietSmall = `${btnQuiet} !px-4 !py-1.5 !text-sm`;
+/** Header-sized primary button, still 44px tall for touch. */
+export const btnPrimarySmall = `${btnPrimary} !min-h-11 !px-4 !py-1.5 !text-sm`;
+
+/** A button that looks like a quiet text link, for secondary actions such as Log out. */
+export const btnText =
+  "inline-flex min-h-11 items-center text-[0.95rem] font-medium text-ink-2 underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-accent";
 
 /** Plain text link, underlined in a quiet colour. */
 export const textLink =
@@ -24,7 +28,7 @@ export const emphasisLink =
 
 /** Navigation link: underlined in orange while it is the current page. */
 export function navLink(isActive: boolean): string {
-  return `py-1 text-[0.95rem] font-medium underline-offset-[10px] transition-colors hover:text-ink ${
+  return `inline-flex min-h-11 items-center text-[0.95rem] font-medium underline-offset-[10px] transition-colors hover:text-ink ${
     isActive ? "text-ink underline decoration-accent decoration-2" : "text-ink-2 no-underline"
   }`;
 }
