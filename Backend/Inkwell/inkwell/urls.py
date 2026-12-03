@@ -10,7 +10,7 @@ from drf_yasg import openapi
 
 schema_view = get_schema_view(
     openapi.Info(
-        title="GI Blog API",
+        title="Inkwell API",
         default_version='v1',
         description="API documentation for your blog project",
         contact=openapi.Contact(email="you@example.com"),
