@@ -72,7 +72,7 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
-ROOT_URLCONF = 'GI_Blog.urls'
+ROOT_URLCONF = 'inkwell.urls'
 
 TEMPLATES = [
     {
@@ -90,7 +90,7 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = 'GI_Blog.wsgi.application'
+WSGI_APPLICATION = 'inkwell.wsgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/4.0/ref/settings/#databases
@@ -140,7 +140,7 @@ USE_TZ = True
 STATIC_ROOT = os.path.join(BASE_DIR, 'static-cdn')
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [
-    os.path.join(BASE_DIR, 'GI_Blog/static')
+    os.path.join(BASE_DIR, 'inkwell/static')
 ]
 
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
