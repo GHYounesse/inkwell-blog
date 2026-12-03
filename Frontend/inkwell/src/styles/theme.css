@@ -1,0 +1,101 @@
+/* =================================
+   INKWELL - LIGHT THEME
+================================= */
+
+:root {
+  color-scheme: light;
+
+  /* Brand */
+  --primary: #1E3A5F;
+  --primary-hover: #152C49;
+  --primary-light: #E8EEF5;
+
+  --accent: #F97316;
+  --accent-hover: #EA580C;
+  --accent-light: #FFF7ED;
+
+  /* Backgrounds */
+  --background: #F8FAFC;
+  --surface: #FFFFFF;
+  --surface-secondary: #F1F5F9;
+  --surface-elevated: #FFFFFF;
+
+  /* Typography */
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+  --text-inverse: #FFFFFF;
+
+  /* Borders */
+  --border: #E2E8F0;
+  --border-strong: #CBD5E1;
+
+  /* Interactive */
+  --link: #1E3A5F;
+  --focus-ring: #F97316;
+
+  /* Status */
+  --success: #16A34A;
+  --warning: #D97706;
+  --error: #DC2626;
+  --info: #0284C7;
+
+  /* Special */
+  --highlight: #FEF3C7;
+  --overlay: rgb(15 23 42 / 50%);
+
+  /* Shadows */
+  --shadow-sm: 0 1px 3px rgb(15 23 42 / 6%);
+  --shadow-md: 0 4px 12px rgb(15 23 42 / 8%);
+}
+
+/* =================================
+   INKWELL - DARK THEME
+================================= */
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Brand */
+  --primary: #60A5FA;
+  --primary-hover: #93C5FD;
+  --primary-light: #172B46;
+
+  --accent: #FB923C;
+  --accent-hover: #FDBA74;
+  --accent-light: #431F12;
+
+  /* Backgrounds */
+  --background: #0B1020;
+  --surface: #111827;
+  --surface-secondary: #1E293B;
+  --surface-elevated: #263449;
+
+  /* Typography */
+  --text-primary: #F8FAFC;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
+  --text-inverse: #0F172A;
+
+  /* Borders */
+  --border: #334155;
+  --border-strong: #475569;
+
+  /* Interactive */
+  --link: #93C5FD;
+  --focus-ring: #FB923C;
+
+  /* Status */
+  --success: #4ADE80;
+  --warning: #FBBF24;
+  --error: #F87171;
+  --info: #38BDF8;
+
+  /* Special */
+  --highlight: #422D17;
+  --overlay: rgb(0 0 0 / 65%);
+
+  /* Shadows */
+  --shadow-sm: 0 1px 3px rgb(0 0 0 / 20%);
+  --shadow-md: 0 4px 12px rgb(0 0 0 / 30%);
+}
