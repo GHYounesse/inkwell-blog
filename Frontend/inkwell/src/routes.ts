@@ -2,6 +2,8 @@
 export const routes = {
   home: "/",
   posts: "/posts",
+  /** One post, by id. */
+  post: "/posts/:id",
   login: "/login",
   register: "/register",
   forgotPassword: "/forgot-password",
@@ -18,4 +20,9 @@ export const params = {
 /** Link to the posts page filtered by one category. */
 export function postsInCategory(name: string): string {
   return `${routes.posts}?${params.category}=${encodeURIComponent(name)}`;
+}
+
+/** Link to a single post. */
+export function postPath(id: number): string {
+  return `/posts/${id}`;
 }

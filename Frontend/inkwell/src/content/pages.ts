@@ -19,6 +19,16 @@ export const auth = {
   hidePassword: "Hide",
 } as const;
 
+export const postPage = {
+  back: "All posts",
+  loading: "Loading post…",
+  notFoundTitle: "That post isn't here",
+  notFound: "It may have been removed, or the link may be wrong.",
+  error: "The post could not be loaded. Refresh the page to try again.",
+  readingTime: (minutes: number) => `${minutes} min read`,
+  moreIn: "More in",
+} as const;
+
 export const login = {
   title: "Log in",
   aside: {

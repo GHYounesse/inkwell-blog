@@ -19,3 +19,9 @@ export async function getPosts({ page = 1, category }: PostsQuery = {}): Promise
   });
   return res.data;
 }
+
+/** A single post with its full content. Rejects with a 404 error if it does not exist. */
+export async function getPost(id: string): Promise<Post> {
+  const res = await API.get<Post>(`blog/posts/${id}/`);
+  return res.data;
+}

@@ -18,6 +18,7 @@ export interface Post {
   date_posted?: string;
   total_likes: number;
   comments?: unknown[];
+  tags?: string[];
   is_liked: boolean;
 }
 

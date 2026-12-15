@@ -6,6 +6,7 @@ import { AuthContext } from "./contexts/AuthContext";
 import Landing from "./pages/Landing";
 import ForgotPassword from "./pages/ForgotPassword";
 import Login from "./pages/Login";
+import PostDetail from "./pages/PostDetail";
 import Posts from "./pages/Posts";
 import Register from "./pages/Register";
 import ResetPassword from "./pages/ResetPassword";
@@ -25,6 +26,7 @@ function App() {
           {/* Logged-out visitors get the landing page; logged-in users get the feed. */}
           <Route path={routes.home} element={showLanding ? <Landing /> : <Posts />} />
           <Route path={routes.posts} element={<Posts />} />
+          <Route path={routes.post} element={<PostDetail />} />
           <Route path={routes.login} element={<Login />} />
           <Route path={routes.register} element={<Register />} />
           <Route path={routes.forgotPassword} element={<ForgotPassword />} />

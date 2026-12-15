@@ -6,11 +6,20 @@ type Props = {
   date?: string;
   likes: number;
   comments: number;
+  /** For example "4 min read". Shown on the post page. */
+  readingTime?: string;
   className?: string;
 };
 
 /** A post's author, date and reaction counts: the "margin notes" next to a post. */
-export default function PostMeta({ author, date, likes, comments, className = "" }: Props) {
+export default function PostMeta({
+  author,
+  date,
+  likes,
+  comments,
+  readingTime,
+  className = "",
+}: Props) {
   return (
     <dl className={`font-sans text-sm leading-snug text-muted ${className}`}>
       <dt className="sr-only">Author</dt>
@@ -19,6 +28,12 @@ export default function PostMeta({ author, date, likes, comments, className = ""
         <>
           <dt className="sr-only">Published</dt>
           <dd>{formatDate(date)}</dd>
+        </>
+      )}
+      {readingTime && (
+        <>
+          <dt className="sr-only">Reading time</dt>
+          <dd>{readingTime}</dd>
         </>
       )}
       <dt className="sr-only">Reactions</dt>

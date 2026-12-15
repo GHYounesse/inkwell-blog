@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 export type RequestState<T> =
   | { status: "loading" }
-  | { status: "error" }
+  | { status: "error"; error: unknown }
   | { status: "ready"; data: T };
 
 /**
@@ -27,8 +27,8 @@ export function useRequest<T>(fetcher: () => Promise<T>, key: string): RequestSt
       .then((data) => {
         if (!cancelled) setResult({ key, state: { status: "ready", data } });
       })
-      .catch(() => {
-        if (!cancelled) setResult({ key, state: { status: "error" } });
+      .catch((error: unknown) => {
+        if (!cancelled) setResult({ key, state: { status: "error", error } });
       });
 
     return () => {
