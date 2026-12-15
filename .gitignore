@@ -24,7 +24,8 @@ media/
 
 # VS Code / PyCharm
 
-.vscode/
+.vscode/*
+!.vscode/tasks.json
 .idea/
 
 # OS files

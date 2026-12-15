@@ -1,0 +1,86 @@
+{
+  "version": "2.0.0",
+  "options": {
+    "env": { "PYTHONUTF8": "1" }
+  },
+  "tasks": [
+    {
+      "label": "Backend: run server",
+      "type": "shell",
+      "command": "${workspaceFolder}/Backend/Inkwell/env/Scripts/python.exe",
+      "linux": { "command": "${workspaceFolder}/Backend/Inkwell/env/bin/python" },
+      "osx": { "command": "${workspaceFolder}/Backend/Inkwell/env/bin/python" },
+      "args": ["manage.py", "runserver"],
+      "options": { "cwd": "${workspaceFolder}/Backend/Inkwell" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "group": "dev", "panel": "dedicated" }
+    },
+    {
+      "label": "Frontend: dev server",
+      "type": "shell",
+      "command": "npm run dev",
+      "options": { "cwd": "${workspaceFolder}/Frontend/inkwell" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "group": "dev", "panel": "dedicated" }
+    },
+    {
+      "label": "Dev: run backend and frontend",
+      "dependsOn": ["Backend: run server", "Frontend: dev server"],
+      "dependsOrder": "parallel",
+      "problemMatcher": []
+    },
+    {
+      "label": "Backend: migrate",
+      "type": "shell",
+      "command": "${workspaceFolder}/Backend/Inkwell/env/Scripts/python.exe",
+      "linux": { "command": "${workspaceFolder}/Backend/Inkwell/env/bin/python" },
+      "osx": { "command": "${workspaceFolder}/Backend/Inkwell/env/bin/python" },
+      "args": ["manage.py", "migrate"],
+      "options": { "cwd": "${workspaceFolder}/Backend/Inkwell" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Backend: tests",
+      "type": "shell",
+      "command": "${workspaceFolder}/Backend/Inkwell/env/Scripts/python.exe",
+      "linux": { "command": "${workspaceFolder}/Backend/Inkwell/env/bin/python" },
+      "osx": { "command": "${workspaceFolder}/Backend/Inkwell/env/bin/python" },
+      "args": ["manage.py", "test"],
+      "options": { "cwd": "${workspaceFolder}/Backend/Inkwell" },
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend: tests",
+      "type": "shell",
+      "command": "npm test",
+      "options": { "cwd": "${workspaceFolder}/Frontend/inkwell" },
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend: lint",
+      "type": "shell",
+      "command": "npm run lint",
+      "options": { "cwd": "${workspaceFolder}/Frontend/inkwell" },
+      "problemMatcher": ["$eslint-stylish"]
+    },
+    {
+      "label": "Frontend: build",
+      "type": "shell",
+      "command": "npm run build",
+      "options": { "cwd": "${workspaceFolder}/Frontend/inkwell" },
+      "group": "build",
+      "problemMatcher": ["$tsc"]
+    },
+    {
+      "label": "Check everything",
+      "dependsOn": ["Backend: tests", "Frontend: tests", "Frontend: lint", "Frontend: build"],
+      "dependsOrder": "sequence",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    }
+  ]
+}
