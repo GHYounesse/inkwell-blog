@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useInView } from "../../hooks/useInView";
 import { landing } from "../../content/landing";
 import { emphasisLink, headingXl } from "../../lib/ui";
-import { routes } from "../../routes";
+import { postPath, routes } from "../../routes";
 import type { LandingPost } from "../../types";
 import CategoryLink from "../ui/CategoryLink";
 import PostMeta from "../ui/PostMeta";
@@ -27,7 +27,7 @@ function Row({ post, rank }: { post: LandingPost; rank: number }) {
     <li
       ref={ref}
       data-seen={seen}
-      className={`${rowLayout} group`}
+      className={`${rowLayout} group relative`}
     >
       <span
         aria-label={`Number ${rank}`}
@@ -38,9 +38,13 @@ function Row({ post, rank }: { post: LandingPost; rank: number }) {
 
       <div className="flex gap-5">
         <div className="min-w-0 flex-1">
-          <CategoryLink name={post.category} />
+          <div className="relative z-10 w-fit">
+            <CategoryLink name={post.category} />
+          </div>
           <h3 className="mt-1 text-2xl leading-snug font-bold text-ink sm:text-[1.75rem]">
-            <span className="hover-underline">{post.title}</span>
+            <Link to={postPath(post.id)} className="after:absolute after:inset-0">
+              <span className="hover-underline">{post.title}</span>
+            </Link>
           </h3>
           <p className="mt-2 max-w-[62ch] font-serif leading-relaxed text-ink-2">{post.excerpt}</p>
         </div>

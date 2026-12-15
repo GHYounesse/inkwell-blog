@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { landing } from "../../content/landing";
 import { emphasisLink } from "../../lib/ui";
-import { postsInCategory } from "../../routes";
+import { postPath, postsInCategory } from "../../routes";
 import type { LandingPost } from "../../types";
 import CategoryLink from "../ui/CategoryLink";
 import PostMeta from "../ui/PostMeta";
@@ -81,7 +81,7 @@ export default function ManuscriptPage({ status, post }: Props) {
             ) : (
               <>
                 <h2 className="text-3xl leading-tight font-bold text-ink sm:text-4xl">
-                  {post ? post.title : emptyPage.title}
+                  {post ? <Link to={postPath(post.id)} className="hover:underline decoration-accent decoration-2 underline-offset-4">{post.title}</Link> : emptyPage.title}
                 </h2>
                 <p className="mt-5 font-serif text-[1.075rem] leading-[1.75] text-ink-2 first-letter:float-left first-letter:mt-1 first-letter:mr-3 first-letter:text-[4.25rem] first-letter:leading-[0.78] first-letter:font-bold first-letter:text-ink">
                   {body}

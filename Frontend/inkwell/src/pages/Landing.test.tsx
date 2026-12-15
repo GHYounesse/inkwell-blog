@@ -54,6 +54,13 @@ describe("Landing", () => {
     expect(screen.getByText("2 of 2")).toBeInTheDocument();
   });
 
+  it("links trending posts to their pages", async () => {
+    api.getLanding = () => Promise.resolve(data);
+    renderLanding();
+    await screen.findByRole("heading", { level: 2, name: /Third/ });
+    expect(screen.getAllByRole("link", { name: "Third" })[0]).toHaveAttribute("href", "/posts/3");
+  });
+
   it("shows the empty message when nothing is trending", async () => {
     api.getLanding = () => Promise.resolve({ ...data, trending: [], categories: [] });
     renderLanding();

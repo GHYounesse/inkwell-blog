@@ -1,17 +1,39 @@
+import { Link } from "react-router-dom";
+import { excerpt } from "../../lib/text";
+import { postPath } from "../../routes";
 import type { Post } from "../../types";
 import CategoryLink from "../ui/CategoryLink";
 import PostMeta from "../ui/PostMeta";
 
-/** One post in the feed: text on the left, details in the margin on the right. */
+/** One post in the feed: text and image on the left, details in the margin on the right. */
 export default function PostEntry({ post }: { post: Post }) {
   return (
-    <li className="grid gap-x-8 gap-y-3 border-t border-line py-7 sm:grid-cols-[1fr_10rem]">
-      <article className="min-w-0">
-        {post.categorie && <CategoryLink name={post.categorie.categorie_name} />}
-        <h2 className="mt-1 text-2xl leading-snug font-bold text-ink">{post.title}</h2>
-        <p className="mt-2 line-clamp-3 max-w-[62ch] font-serif leading-relaxed text-ink-2">
-          {post.content}
-        </p>
+    <li className="group relative grid gap-x-8 gap-y-3 border-t border-line py-8 sm:grid-cols-[1fr_10rem]">
+      <article className="flex min-w-0 gap-5">
+        <div className="min-w-0 flex-1">
+          {post.categorie && (
+            <div className="relative z-10 w-fit">
+              <CategoryLink name={post.categorie.categorie_name} />
+            </div>
+          )}
+          <h2 className="mt-1 text-2xl leading-snug font-bold text-ink sm:text-[1.75rem]">
+            <Link to={postPath(post.id)} className="after:absolute after:inset-0 focus-visible:outline-offset-4">
+              <span className="hover-underline">{post.title}</span>
+            </Link>
+          </h2>
+          <p className="mt-2 max-w-[62ch] font-serif leading-relaxed text-ink-2">
+            {excerpt(post.content)}
+          </p>
+        </div>
+
+        {post.image && (
+          <img
+            src={post.image}
+            alt=""
+            loading="lazy"
+            className="hidden size-28 shrink-0 rounded-[3px] object-cover sm:block"
+          />
+        )}
       </article>
 
       <PostMeta

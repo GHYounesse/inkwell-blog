@@ -43,6 +43,12 @@ describe("Posts", () => {
     expect(getPosts).toHaveBeenCalledWith({ page: 1, category: "Tech" });
   });
 
+  it("links each post to its page", async () => {
+    vi.mocked(getPosts).mockResolvedValue({ count: 1, next: null, previous: null, results: [post(4)] });
+    renderAt("/posts");
+    expect(await screen.findByRole("link", { name: "Post 4" })).toHaveAttribute("href", "/posts/4");
+  });
+
   it("shows the empty message for a category", async () => {
     vi.mocked(getPosts).mockResolvedValue({ count: 0, next: null, previous: null, results: [] });
     renderAt("/posts?category=Tech");
