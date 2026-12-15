@@ -86,3 +86,64 @@ class LandingEndpointTests(APITestCase):
             self.client.get(self.url).data["stats"],
             {"posts": 2, "authors": 2, "comments": 1},
         )
+
+
+class PostApiTests(APITestCase):
+    def setUp(self):
+        self.alice = User.objects.create_user("alice", password="pw-12345-x")
+        self.bob = User.objects.create_user("bob", password="pw-12345-x")
+        self.tech = Categorie.objects.create(categorie_name="Tech")
+        self.travel = Categorie.objects.create(categorie_name="Travel")
+        self.python = Post.objects.create(
+            title="Learning Python", content="Snakes and scripts", categorie=self.tech, author=self.alice
+        )
+        self.rome = Post.objects.create(
+            title="A week in Rome", content="Pasta and python statues", categorie=self.travel, author=self.bob
+        )
+
+    def titles(self, response):
+        return {p["title"] for p in response.data["results"]}
+
+    def test_list_is_public(self):
+        res = self.client.get("/api/blog/posts/")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(self.titles(res), {"Learning Python", "A week in Rome"})
+
+    def test_search_matches_title_and_content(self):
+        res = self.client.get("/api/blog/posts/", {"q": "python"})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(self.titles(res), {"Learning Python", "A week in Rome"})
+
+        res = self.client.get("/api/blog/posts/", {"q": "rome"})
+        self.assertEqual(self.titles(res), {"A week in Rome"})
+
+    def test_filter_by_category_name(self):
+        res = self.client.get("/api/blog/posts/", {"category": "Tech"})
+        self.assertEqual(self.titles(res), {"Learning Python"})
+
+    def test_detail_is_public_and_has_everything_the_page_needs(self):
+        Comment.objects.create(post=self.python, author=self.bob, text="Nice")
+        res = self.client.get(f"/api/blog/posts/{self.python.id}/")
+        self.assertEqual(res.status_code, 200)
+        for key in ("title", "content", "image", "author", "categorie", "date_posted",
+                    "total_likes", "comments"):
+            self.assertIn(key, res.data)
+        self.assertEqual(res.data["author"]["username"], "alice")
+        self.assertEqual(res.data["categorie"]["categorie_name"], "Tech")
+        self.assertEqual(len(res.data["comments"]), 1)
+
+    def test_detail_of_a_missing_post_is_404(self):
+        self.assertEqual(self.client.get("/api/blog/posts/9999/").status_code, 404)
+
+    def test_commenting_works_and_notifies_the_author(self):
+        self.client.force_authenticate(self.bob)
+        res = self.client.post(f"/api/blog/posts/{self.python.id}/comment/", {"text": "Great post"})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(self.python.comments.count(), 1)
+        notification = self.alice.notifications.get()
+        self.assertEqual(notification.notification_type, "comment")
+        self.assertEqual(notification.comment.text, "Great post")
+
+    def test_commenting_requires_login(self):
+        res = self.client.post(f"/api/blog/posts/{self.python.id}/comment/", {"text": "Hi"})
+        self.assertEqual(res.status_code, 401)
