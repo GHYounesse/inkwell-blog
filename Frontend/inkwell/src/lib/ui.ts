@@ -36,6 +36,10 @@ export function navLink(isActive: boolean): string {
 export const inputClass =
   "block w-full rounded-none border-0 border-b border-line-strong bg-transparent px-0 py-2.5 font-sans text-base text-ink transition-colors focus:border-accent";
 
+/** A multi-line box for writing. Boxed rather than underlined, since it holds paragraphs. */
+export const textareaClass =
+  "block w-full resize-y rounded-[3px] border border-line-strong bg-transparent px-3.5 py-3 font-serif text-[1.05rem] leading-[1.75] text-ink transition-colors focus:border-accent";
+
 /** The line under "Already have an account?"-style switches between auth pages. */
 export const authSwitch = "mt-8 border-t border-line pt-5 font-serif text-ink-2";
 
