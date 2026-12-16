@@ -33,6 +33,9 @@ export default function Header() {
           <NavLink to={routes.posts} className={({ isActive }) => navLink(isActive)}>
             {nav.posts}
           </NavLink>
+          <NavLink to={routes.categories} className={({ isActive }) => navLink(isActive)}>
+            {nav.categories}
+          </NavLink>
 
           {auth?.isAuthenticated ? (
             <>

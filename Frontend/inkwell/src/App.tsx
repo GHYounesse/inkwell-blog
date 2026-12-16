@@ -1,5 +1,6 @@
 import { useContext } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
+import RequireAdmin from "./components/auth/RequireAdmin";
 import RequireAuth from "./components/auth/RequireAuth";
 import Footer from "./components/Footer";
 import Header from "./components/Header";
@@ -7,6 +8,8 @@ import { AuthContext } from "./contexts/AuthContext";
 import Landing from "./pages/Landing";
 import ForgotPassword from "./pages/ForgotPassword";
 import Login from "./pages/Login";
+import Categories from "./pages/Categories";
+import CategoryEditor from "./pages/CategoryEditor";
 import PostDetail from "./pages/PostDetail";
 import PostEditor from "./pages/PostEditor";
 import Posts from "./pages/Posts";
@@ -45,6 +48,23 @@ function App() {
             }
           />
           <Route path={routes.post} element={<PostDetail />} />
+          <Route path={routes.categories} element={<Categories />} />
+          <Route
+            path={routes.newCategory}
+            element={
+              <RequireAdmin>
+                <CategoryEditor />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path={routes.editCategory}
+            element={
+              <RequireAdmin>
+                <CategoryEditor />
+              </RequireAdmin>
+            }
+          />
           <Route path={routes.login} element={<Login />} />
           <Route path={routes.register} element={<Register />} />
           <Route path={routes.forgotPassword} element={<ForgotPassword />} />
