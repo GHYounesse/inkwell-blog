@@ -1,22 +1,19 @@
+from django.conf import settings
 from django.db import models
-from django.utils import timezone
+
 from .post import Post
-from django.contrib.auth.models import User
-import humanize
+
 
 class Comment(models.Model):
-    post = models.ForeignKey(Post, related_name='comments', on_delete=models.CASCADE)
-    author = models.ForeignKey(User, on_delete=models.CASCADE)
+    post = models.ForeignKey(Post, related_name="comments", on_delete=models.CASCADE)
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     text = models.TextField()
-    created_date = models.DateTimeField(default=timezone.now)
-    approved_comment = models.BooleanField(default=True)
+    is_approved = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
-    def approve(self):
-        self.approved_comment = True
-        self.save()
+    class Meta:
+        ordering = ("created_at",)
 
     def __str__(self):
-        return str(self.author)
-
-    def time_published(self):
-        return humanize.naturaltime(timezone.now() - self.created_date)
+        return f"{self.author} on {self.post}"

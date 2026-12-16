@@ -1,12 +1,10 @@
 from django.contrib.auth.models import User
-from django.db.models import Count
+from django.db.models import Count, Q
 from rest_framework import permissions, serializers
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
-from ..models.categorie import Categorie
-from ..models.comment import Comment
-from ..models.post import Post
+from ..models import Category, Comment, Post
 from ..serializers import UserSerializer
 
 TRENDING_LIMIT = 3
@@ -17,7 +15,8 @@ class LandingPostSerializer(serializers.ModelSerializer):
     """Lightweight post card for the landing page (no nested comments)."""
 
     author = UserSerializer(read_only=True)
-    category = serializers.CharField(source="categorie.categorie_name", read_only=True)
+    category = serializers.CharField(source="category.name", read_only=True)
+    category_slug = serializers.CharField(source="category.slug", read_only=True)
     excerpt = serializers.SerializerMethodField()
     total_likes = serializers.IntegerField(read_only=True)
     comments_count = serializers.IntegerField(read_only=True)
@@ -32,7 +31,8 @@ class LandingPostSerializer(serializers.ModelSerializer):
             "image",
             "author",
             "category",
-            "date_posted",
+            "category_slug",
+            "published_at",
             "total_likes",
             "comments_count",
         ]
@@ -49,17 +49,18 @@ class LandingPostSerializer(serializers.ModelSerializer):
 def landing(request):
     """Public data for the landing page: trending posts, categories and site counts."""
     trending = (
-        Post.objects.select_related("author", "categorie")
+        Post.objects.filter(status=Post.Status.PUBLISHED)
+        .select_related("author", "category")
         .annotate(
-            total_likes=Count("liked", distinct=True),
+            total_likes=Count("liked_by", distinct=True),
             comments_count=Count("comments", distinct=True),
         )
-        .order_by("-total_likes", "-date_posted")[:TRENDING_LIMIT]
+        .order_by("-total_likes", "-published_at")[:TRENDING_LIMIT]
     )
 
-    categories = Categorie.objects.annotate(post_count=Count("post")).order_by(
-        "-post_count", "categorie_name"
-    )
+    categories = Category.objects.annotate(
+        post_count=Count("posts", filter=Q(posts__status=Post.Status.PUBLISHED))
+    ).order_by("-post_count", "name")
 
     return Response(
         {
@@ -69,14 +70,15 @@ def landing(request):
             "categories": [
                 {
                     "id": c.id,
-                    "categorie_name": c.categorie_name,
+                    "name": c.name,
+                    "slug": c.slug,
                     "post_count": c.post_count,
                 }
                 for c in categories
             ],
             "stats": {
-                "posts": Post.objects.count(),
-                "authors": User.objects.filter(posts__isnull=False).distinct().count(),
+                "posts": Post.objects.filter(status=Post.Status.PUBLISHED).count(),
+                "authors": User.objects.filter(posts__status=Post.Status.PUBLISHED).distinct().count(),
                 "comments": Comment.objects.count(),
             },
         }

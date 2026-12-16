@@ -1,7 +1,10 @@
+from django.conf import settings
 from django.db import models
-from .post import Post
+
 from .comment import Comment
-from django.contrib.auth.models import User
+from .post import Post
+
+
 class Notification(models.Model):
     NOTIFICATION_TYPES = (
         ("like", "Like"),
@@ -9,8 +12,8 @@ class Notification(models.Model):
         ("reply", "Reply"),
     )
 
-    sender = models.ForeignKey(User, on_delete=models.CASCADE, related_name="sent_notifications")
-    receiver = models.ForeignKey(User, on_delete=models.CASCADE, related_name="notifications")
+    sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="sent_notifications")
+    receiver = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications")
 
     notification_type = models.CharField(max_length=20, choices=NOTIFICATION_TYPES)
 

@@ -1,23 +1,37 @@
 from django.contrib import admin
-from .models.post import Post
-from .models.comment import Comment
-from .models.categorie import Categorie
+
+from .models import Category, Comment, Post, Reply, Tag
 
 
 @admin.register(Post)
 class PostAdmin(admin.ModelAdmin):
-    list_display = ("title", "author", "categorie", "date_posted")
+    list_display = ("title", "author", "category", "status", "published_at", "views")
     search_fields = ("title", "content")
-    list_filter = ("categorie", "date_posted")
+    list_filter = ("status", "category", "created_at")
+    readonly_fields = ("views", "created_at", "updated_at")
+    prepopulated_fields = {"slug": ("title",)}
 
 
 @admin.register(Comment)
 class CommentAdmin(admin.ModelAdmin):
-    list_display = ("author", "post", "created_date", "approved_comment")
+    list_display = ("author", "post", "created_at", "is_approved")
     search_fields = ("text",)
-    list_filter = ("approved_comment",)
+    list_filter = ("is_approved",)
 
 
-@admin.register(Categorie)
-class CategorieAdmin(admin.ModelAdmin):
-    list_display = ("categorie_name",)
+@admin.register(Reply)
+class ReplyAdmin(admin.ModelAdmin):
+    list_display = ("author", "comment", "created_at", "is_approved")
+    list_filter = ("is_approved",)
+
+
+@admin.register(Category)
+class CategoryAdmin(admin.ModelAdmin):
+    list_display = ("name", "slug", "description")
+    search_fields = ("name",)
+
+
+@admin.register(Tag)
+class TagAdmin(admin.ModelAdmin):
+    list_display = ("name",)
+    search_fields = ("name",)

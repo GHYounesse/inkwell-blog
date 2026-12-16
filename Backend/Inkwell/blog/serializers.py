@@ -1,11 +1,6 @@
 from django.contrib.auth.models import User
 from rest_framework import serializers
-from .models.post import Post
-from .models.comment import Comment
-from .models.categorie import Categorie
-from .models.replie import Replie
-from .models.notification import Notification
-from .models.tag import Tag
+from .models import Category, Comment, Notification, Post, Reply, Tag
 
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
@@ -14,9 +9,22 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class CategorySerializer(serializers.ModelSerializer):
+    # Filled in by CategoryViewSet's queryset. Zero when the serializer is used on its own.
+    post_count = serializers.IntegerField(read_only=True, default=0)
+
     class Meta:
-        model = Categorie
-        fields = ["id", "categorie_name"]
+        model = Category
+        fields = ["id", "name", "slug", "description", "post_count"]
+        read_only_fields = ["slug"]
+
+    def validate_name(self, value):
+        name = " ".join(value.split())
+        taken = Category.objects.filter(name__iexact=name)
+        if self.instance:
+            taken = taken.exclude(pk=self.instance.pk)
+        if taken.exists():
+            raise serializers.ValidationError("A category with this name already exists.")
+        return name
 
 
 
@@ -24,8 +32,8 @@ class ReplySerializer(serializers.ModelSerializer):
     author = UserSerializer(read_only=True)
 
     class Meta:
-        model = Replie
-        fields = ["id", "author", "text", "date_added"]
+        model = Reply
+        fields = ["id", "author", "text", "created_at"]
 
 
 
@@ -36,29 +44,30 @@ class CommentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Comment
-        fields = ["id", "author", "text", "created_date", "replies"]
+        fields = ["id", "author", "text", "created_at", "replies"]
 
 
 class PostSerializer(serializers.ModelSerializer):
     author = UserSerializer(read_only=True)
-    categorie = CategorySerializer(read_only=True)
+    category = CategorySerializer(read_only=True)
     comments = CommentSerializer(many=True, read_only=True)
     tags = serializers.StringRelatedField(many=True, read_only=True)
 
     total_likes = serializers.SerializerMethodField()
     is_liked = serializers.SerializerMethodField()
-    is_read_later = serializers.SerializerMethodField()
+    is_saved = serializers.SerializerMethodField()
 
-    categorie_id = serializers.PrimaryKeyRelatedField(
-        queryset=Categorie.objects.all(),
-        source='categorie',
+    category_id = serializers.PrimaryKeyRelatedField(
+        queryset=Category.objects.all(),
+        source='category',
         write_only=True
     )
     tag_ids = serializers.PrimaryKeyRelatedField(
         queryset=Tag.objects.all(),
         source="tags",
         many=True,
-        write_only=True
+        write_only=True,
+        required=False
     )
 
     class Meta:
@@ -69,30 +78,36 @@ class PostSerializer(serializers.ModelSerializer):
             "content",
             "image",
             "author",
-            "categorie",
-            "categorie_id",
-            "date_posted",
+            "slug",
+            "category",
+            "category_id",
+            "status",
+            "published_at",
+            "created_at",
+            "updated_at",
+            "views",
             "comments",
             "total_likes",
             "is_liked",
-            "is_read_later",
+            "is_saved",
             "tags",
             "tag_ids",
         ]
+        read_only_fields = ["slug", "published_at"]
 
     def get_total_likes(self, obj):
-        return obj.liked.count()
+        return obj.liked_by.count()
 
     def get_is_liked(self, obj):
         request = self.context.get("request")
         if request and request.user.is_authenticated:
-            return obj.liked.filter(id=request.user.id).exists()
+            return obj.liked_by.filter(id=request.user.id).exists()
         return False
 
-    def get_is_read_later(self, obj):
+    def get_is_saved(self, obj):
         request = self.context.get("request")
         if request and request.user.is_authenticated:
-            return obj.read_later.filter(id=request.user.id).exists()
+            return obj.saved_by.filter(id=request.user.id).exists()
         return False
 
 

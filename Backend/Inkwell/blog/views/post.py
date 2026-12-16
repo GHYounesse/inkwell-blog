@@ -1,20 +1,18 @@
-from django.db.models import Q
+from django.db.models import F, Q
 from rest_framework import viewsets, permissions
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 
-from ..models.post import Post
-from ..models.notification import Notification
+from ..models import Notification, Post
 from ..serializers import PostSerializer, CommentSerializer
 from ..permissions import IsAuthorOrReadOnly
 
 
 class PostViewSet(viewsets.ModelViewSet):
     queryset = Post.objects.all()
-    filterset_fields = ["categorie", "author"]
-    ordering_fields = ["date_posted", "title"]
-    ordering = ["-date_posted"]
+    ordering_fields = ["published_at", "created_at", "title"]
+    ordering = ["-published_at", "-created_at"]
     serializer_class = PostSerializer
     permission_classes = [
         permissions.IsAuthenticatedOrReadOnly,
@@ -25,8 +23,20 @@ class PostViewSet(viewsets.ModelViewSet):
         serializer.save(author=self.request.user)
 
     def get_queryset(self):
-        qs = Post.objects.select_related("author", "categorie") \
-                        .prefetch_related("comments", "liked", "read_later")
+        qs = Post.objects.select_related("author", "category") \
+                        .prefetch_related("comments", "liked_by", "saved_by")
+        user = self.request.user
+        visible = Q(status=Post.Status.PUBLISHED)
+        if user.is_authenticated:
+            visible |= Q(author=user)
+        qs = qs.filter(visible)
+
+        if self.action == "list":
+            if self.request.query_params.get("status") == Post.Status.DRAFT:
+                # "My drafts"
+                qs = qs.filter(status=Post.Status.DRAFT, author=user) if user.is_authenticated else qs.none()
+            else:
+                qs = qs.filter(status=Post.Status.PUBLISHED)
 
         q = self.request.query_params.get("q")
         category = self.request.query_params.get("category")
@@ -39,22 +49,30 @@ class PostViewSet(viewsets.ModelViewSet):
             )
 
         if category:
-            qs = qs.filter(categorie__categorie_name__icontains=category)
+            qs = qs.filter(category__slug=category)
 
         if author:
             qs = qs.filter(author__username__icontains=author)
 
         return qs
+
+    def retrieve(self, request, *args, **kwargs):
+        post = self.get_object()
+        if post.status == Post.Status.PUBLISHED and post.author_id != request.user.id:
+            Post.objects.filter(pk=post.pk).update(views=F("views") + 1)
+            post.views += 1
+        return Response(self.get_serializer(post).data)
+
     # 🔥 LIKE TOGGLE
     @action(detail=True, methods=["post"], permission_classes=[permissions.IsAuthenticated])
     def like(self, request, pk=None):
         post = self.get_object()
-        liked = post.liked.filter(id=request.user.id).exists()
+        liked = post.liked_by.filter(id=request.user.id).exists()
         if liked:
-            post.liked.remove(request.user)
+            post.liked_by.remove(request.user)
             return Response({"liked": False})
 
-        post.liked.add(request.user)
+        post.liked_by.add(request.user)
         if post.author != request.user:
             Notification.objects.create(
                 sender=request.user,
@@ -64,16 +82,16 @@ class PostViewSet(viewsets.ModelViewSet):
             )
         return Response({"liked": True})
 
-    # 🔥 READ LATER TOGGLE
+    # 🔥 BOOKMARK TOGGLE (read later)
     @action(detail=True, methods=["post"], permission_classes=[permissions.IsAuthenticated])
-    def read_later(self, request, pk=None):
+    def bookmark(self, request, pk=None):
         post = self.get_object()
 
-        if request.user in post.read_later.all():
-            post.read_later.remove(request.user)
+        if post.saved_by.filter(id=request.user.id).exists():
+            post.saved_by.remove(request.user)
             return Response({"saved": False})
 
-        post.read_later.add(request.user)
+        post.saved_by.add(request.user)
         return Response({"saved": True})
 
     # 🔥 CREATE COMMENT INSIDE POST
@@ -92,17 +110,6 @@ class PostViewSet(viewsets.ModelViewSet):
                 comment=comment
             )
         return Response(serializer.data)
-        # text = request.data.get("text")
-        # if not text:
-        #     return Response({"error": "Text required"}, status=400)
-
-        # comment = post.comments.create(
-        #     author=request.user,
-        #     text=text
-        # )
-
-        # return Response({"message": "Comment added", "id": comment.id})
-
     @action(detail=True, methods=["get"])
     def comments(self, request, pk=None):
         post = self.get_object()
