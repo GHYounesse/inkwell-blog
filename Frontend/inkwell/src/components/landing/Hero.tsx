@@ -46,7 +46,7 @@ export default function Hero({ status, posts, stats }: Props) {
             <Link to={routes.posts} className={btnPrimary}>
               {primaryCta}
             </Link>
-            <Link to={routes.login} className={textLink}>
+            <Link to={routes.newPost} className={textLink}>
               {secondaryCta}
             </Link>
           </div>

@@ -21,23 +21,28 @@ export default function Header() {
       }`}
     >
       <Container
-        className={`flex items-center justify-between gap-4 transition-[padding] duration-200 motion-reduce:transition-none ${
+        className={`flex flex-wrap items-center justify-between gap-x-4 transition-[padding] duration-200 motion-reduce:transition-none ${
           scrolled ? "py-1" : "py-2.5"
         }`}
       >
-        <Link to={routes.home} aria-label={`${site.name} home`}>
+        <Link to={routes.home} aria-label={`${site.name} home`} className="shrink-0">
           <Logo height={scrolled ? 26 : 34} />
         </Link>
 
-        <nav aria-label="Main" className="flex items-center gap-4 sm:gap-6">
+        <nav aria-label="Main" className="ml-auto flex items-center gap-4 whitespace-nowrap sm:gap-6">
           <NavLink to={routes.posts} className={({ isActive }) => navLink(isActive)}>
             {nav.posts}
           </NavLink>
 
           {auth?.isAuthenticated ? (
-            <button type="button" onClick={auth.logout} className={btnText}>
-              {nav.logout}
-            </button>
+            <>
+              <Link to={routes.newPost} className={btnPrimarySmall}>
+                {nav.write}
+              </Link>
+              <button type="button" onClick={auth.logout} className={btnText}>
+                {nav.logout}
+              </button>
+            </>
           ) : (
             <Link to={routes.login} className={btnPrimarySmall}>
               {nav.login}

@@ -1,5 +1,6 @@
 import { useContext } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
+import RequireAuth from "./components/auth/RequireAuth";
 import Footer from "./components/Footer";
 import Header from "./components/Header";
 import { AuthContext } from "./contexts/AuthContext";
@@ -7,6 +8,7 @@ import Landing from "./pages/Landing";
 import ForgotPassword from "./pages/ForgotPassword";
 import Login from "./pages/Login";
 import PostDetail from "./pages/PostDetail";
+import PostEditor from "./pages/PostEditor";
 import Posts from "./pages/Posts";
 import Register from "./pages/Register";
 import ResetPassword from "./pages/ResetPassword";
@@ -26,6 +28,22 @@ function App() {
           {/* Logged-out visitors get the landing page; logged-in users get the feed. */}
           <Route path={routes.home} element={showLanding ? <Landing /> : <Posts />} />
           <Route path={routes.posts} element={<Posts />} />
+          <Route
+            path={routes.newPost}
+            element={
+              <RequireAuth>
+                <PostEditor />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path={routes.editPost}
+            element={
+              <RequireAuth>
+                <PostEditor />
+              </RequireAuth>
+            }
+          />
           <Route path={routes.post} element={<PostDetail />} />
           <Route path={routes.login} element={<Login />} />
           <Route path={routes.register} element={<Register />} />

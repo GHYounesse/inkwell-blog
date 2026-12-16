@@ -1,10 +1,13 @@
 import { isAxiosError } from "axios";
+import { useContext } from "react";
 import { Link, useParams } from "react-router-dom";
+import PostActions from "../components/posts/PostActions";
 import CategoryLink from "../components/ui/CategoryLink";
 import Container from "../components/ui/Container";
 import PostMeta from "../components/ui/PostMeta";
 import StatusMessage from "../components/ui/StatusMessage";
 import { postPage as copy } from "../content/pages";
+import { AuthContext } from "../contexts/AuthContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { usePost } from "../hooks/usePost";
 import { paragraphs, readingMinutes } from "../lib/text";
@@ -27,8 +30,10 @@ function Skeleton() {
 
 /** The post as a manuscript page: details in the left margin, the text beside them. */
 function Article({ post }: { post: Post }) {
+  const auth = useContext(AuthContext);
+  const isAuthor = Boolean(auth?.username) && auth?.username === post.author.username;
   const body = paragraphs(post.content);
-  const category = post.categorie?.categorie_name;
+  const category = post.category;
 
   return (
     <article className="relative grid gap-x-10 gap-y-6 lg:grid-cols-[11rem_1fr]">
@@ -39,18 +44,25 @@ function Article({ post }: { post: Post }) {
       />
 
       <aside className="flex flex-wrap items-baseline gap-x-5 gap-y-1 border-b border-accent pb-4 lg:sticky lg:top-24 lg:block lg:space-y-3 lg:self-start lg:border-b-0 lg:pb-0 lg:text-right">
-        {category && <CategoryLink name={category} />}
+        {category && <CategoryLink name={category.name} slug={category.slug} />}
         <PostMeta
           author={post.author.username}
-          date={post.date_posted}
+          date={post.published_at ?? undefined}
           likes={post.total_likes}
           comments={post.comments?.length ?? 0}
+          views={post.views}
           readingTime={copy.readingTime(readingMinutes(post.content))}
           className="lg:space-y-0.5"
         />
+        {isAuthor && <PostActions postId={post.id} />}
       </aside>
 
       <div className="page-text min-w-0">
+        {post.status === "draft" && (
+          <p role="status" className="mb-4 font-sans text-sm font-semibold text-accent-ink">
+            {copy.draftNotice}
+          </p>
+        )}
         <h1 className={`${headingXl} !leading-[1.1] sm:!text-6xl`}>{post.title}</h1>
 
         {post.image && (
@@ -78,8 +90,8 @@ function Article({ post }: { post: Post }) {
 
         {category && (
           <p className="mt-12 border-t border-line pt-6">
-            <Link to={postsInCategory(category)} className={emphasisLink}>
-              {copy.moreIn} {category}
+            <Link to={postsInCategory(category.slug)} className={emphasisLink}>
+              {copy.moreIn} {category.name}
             </Link>
           </p>
         )}

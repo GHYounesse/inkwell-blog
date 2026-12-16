@@ -6,6 +6,8 @@ type Props = {
   date?: string;
   likes: number;
   comments: number;
+  /** How many times the post was read. */
+  views?: number;
   /** For example "4 min read". Shown on the post page. */
   readingTime?: string;
   className?: string;
@@ -17,6 +19,7 @@ export default function PostMeta({
   date,
   likes,
   comments,
+  views,
   readingTime,
   className = "",
 }: Props) {
@@ -39,6 +42,7 @@ export default function PostMeta({
       <dt className="sr-only">Reactions</dt>
       <dd>{count(likes, "like")}</dd>
       <dd>{count(comments, "comment")}</dd>
+      {views !== undefined && <dd>{count(views, "view")}</dd>}
     </dl>
   );
 }

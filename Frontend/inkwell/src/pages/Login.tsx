@@ -1,6 +1,6 @@
 import { useContext, useState } from "react";
 import type { FormEvent } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import AuthLayout from "../components/auth/AuthLayout";
 import FormError from "../components/auth/FormError";
 import FormField from "../components/ui/FormField";
@@ -14,6 +14,8 @@ import { routes } from "../routes";
 export default function Login() {
   const auth = useContext(AuthContext);
   const navigate = useNavigate();
+  // RequireAuth sends visitors here with the page they wanted, so they can return to it.
+  const from = (useLocation().state as { from?: string } | null)?.from ?? routes.home;
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
 
@@ -22,11 +24,11 @@ export default function Login() {
     common.genericError,
   );
 
-  if (auth?.isAuthenticated) return <Navigate to={routes.home} replace />;
+  if (auth?.isAuthenticated) return <Navigate to={from} replace />;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (await submit()) navigate(routes.home);
+    if (await submit()) navigate(from);
   };
 
   // The API answers 401 for a wrong username or password.

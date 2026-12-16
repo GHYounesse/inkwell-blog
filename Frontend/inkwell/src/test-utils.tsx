@@ -3,26 +3,39 @@ import { render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { AuthContext } from "./contexts/AuthContext";
+import Elsewhere from "./test-elsewhere";
 
-type AuthValue = { login: (u: string, p: string) => Promise<void>; isAuthenticated: boolean };
+type AuthValue = {
+  login: (u: string, p: string) => Promise<void>;
+  isAuthenticated: boolean;
+  username: string | null;
+  isStaff: boolean;
+};
 
 /** Renders a page at `url`, matched against `path`, with a fake auth context. */
 export function renderPage(
   page: ReactElement,
-  { url = "/", path = "*", auth }: { url?: string; path?: string; auth?: Partial<AuthValue> } = {},
+  {
+    url = "/",
+    path = "*",
+    auth,
+    state,
+  }: { url?: string; path?: string; auth?: Partial<AuthValue>; state?: unknown } = {},
 ) {
   const value = {
     login: async () => {},
     logout: () => {},
     isAuthenticated: false,
+    username: null,
+    isStaff: false,
     ...auth,
   };
   return render(
     <AuthContext.Provider value={value}>
-      <MemoryRouter initialEntries={[url]}>
+      <MemoryRouter initialEntries={[{ pathname: url, state }]}>
         <Routes>
           <Route path={path} element={page} />
-          <Route path="*" element={<p>elsewhere</p>} />
+          <Route path="*" element={<Elsewhere />} />
         </Routes>
       </MemoryRouter>
     </AuthContext.Provider>,

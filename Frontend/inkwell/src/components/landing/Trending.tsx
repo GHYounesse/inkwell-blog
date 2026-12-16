@@ -39,7 +39,7 @@ function Row({ post, rank }: { post: LandingPost; rank: number }) {
       <div className="flex gap-5">
         <div className="min-w-0 flex-1">
           <div className="relative z-10 w-fit">
-            <CategoryLink name={post.category} />
+            <CategoryLink name={post.category} slug={post.category_slug} />
           </div>
           <h3 className="mt-1 text-2xl leading-snug font-bold text-ink sm:text-[1.75rem]">
             <Link to={postPath(post.id)} className="after:absolute after:inset-0">
@@ -61,7 +61,7 @@ function Row({ post, rank }: { post: LandingPost; rank: number }) {
 
       <PostMeta
         author={post.author.username}
-        date={post.date_posted}
+        date={post.published_at}
         likes={post.total_likes}
         comments={post.comments_count}
         className="space-y-1 sm:text-right"

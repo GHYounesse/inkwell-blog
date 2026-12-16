@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { landing as copy } from "../content/landing";
 import type { LandingData } from "../types";
+import { makeCategory } from "../test-fixtures";
 import Landing from "./Landing";
 
 // A plain function (not vi.fn) so a rejected request leaves no unhandled rejection behind.
@@ -18,14 +19,15 @@ const post = (id: number, title: string) => ({
   image: null,
   author: { id: 1, username: "ada" },
   category: "Tech",
-  date_posted: "2026-12-03T12:00:00Z",
+  category_slug: "tech",
+  published_at: "2026-12-03T12:00:00Z",
   total_likes: id,
   comments_count: 0,
 });
 
 const data: LandingData = {
   trending: [post(3, "Third"), post(2, "Second")],
-  categories: [{ id: 1, categorie_name: "Tech", post_count: 2 }],
+  categories: [makeCategory(1, "Tech", { post_count: 2 })],
   stats: { posts: 2, authors: 1, comments: 0 },
 };
 

@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { postPage as copy } from "../../content/pages";
 import { excerpt } from "../../lib/text";
 import { postPath } from "../../routes";
 import type { Post } from "../../types";
@@ -11,11 +12,12 @@ export default function PostEntry({ post }: { post: Post }) {
     <li className="group relative grid gap-x-8 gap-y-3 border-t border-line py-8 sm:grid-cols-[1fr_10rem]">
       <article className="flex min-w-0 gap-5">
         <div className="min-w-0 flex-1">
-          {post.categorie && (
-            <div className="relative z-10 w-fit">
-              <CategoryLink name={post.categorie.categorie_name} />
-            </div>
-          )}
+          <div className="relative z-10 flex w-fit items-baseline gap-3">
+            {post.category && <CategoryLink name={post.category.name} slug={post.category.slug} />}
+            {post.status === "draft" && (
+              <span className="font-sans text-sm font-semibold text-muted">{copy.draftBadge}</span>
+            )}
+          </div>
           <h2 className="mt-1 text-2xl leading-snug font-bold text-ink sm:text-[1.75rem]">
             <Link to={postPath(post.id)} className="after:absolute after:inset-0 focus-visible:outline-offset-4">
               <span className="hover-underline">{post.title}</span>
@@ -38,7 +40,7 @@ export default function PostEntry({ post }: { post: Post }) {
 
       <PostMeta
         author={post.author.username}
-        date={post.date_posted}
+        date={post.published_at ?? undefined}
         likes={post.total_likes}
         comments={post.comments?.length ?? 0}
         className="space-y-0.5 sm:text-right"

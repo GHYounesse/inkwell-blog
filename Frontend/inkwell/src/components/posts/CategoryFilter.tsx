@@ -6,7 +6,7 @@ import type { Category } from "../../types";
 
 type Props = {
   categories: Category[];
-  /** Name of the selected category, or "" for all. */
+  /** Slug of the selected category, or "" for all. */
   active: string;
 };
 
@@ -29,11 +29,11 @@ export default function CategoryFilter({ categories, active }: Props) {
         {categories.map((c) => (
           <li key={c.id}>
             <Link
-              to={postsInCategory(c.categorie_name)}
-              aria-current={active === c.categorie_name ? "page" : undefined}
-              className={navLink(active === c.categorie_name)}
+              to={postsInCategory(c.slug)}
+              aria-current={active === c.slug ? "page" : undefined}
+              className={navLink(active === c.slug)}
             >
-              {c.categorie_name}
+              {c.name}
             </Link>
           </li>
         ))}

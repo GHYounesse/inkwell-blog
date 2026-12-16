@@ -45,6 +45,20 @@ describe("Login", () => {
     expect(await screen.findByText("elsewhere")).toBeInTheDocument();
   });
 
+  it("returns to the page the visitor was heading for", async () => {
+    renderPage(<Login />, {
+      url: "/login",
+      path: "/login",
+      state: { from: "/posts/new" },
+      auth: { login: async () => {} },
+    });
+    await type(login.username, "ada");
+    await type(login.password, "secret");
+    await click(login.submit);
+    expect(await screen.findByText("elsewhere")).toBeInTheDocument();
+    expect(screen.getByTestId("path")).toHaveTextContent("/posts/new");
+  });
+
   it("explains a wrong password", async () => {
     renderPage(<Login />, {
       url: "/login",

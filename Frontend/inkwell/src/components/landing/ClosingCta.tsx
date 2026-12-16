@@ -15,7 +15,7 @@ export default function ClosingCta() {
           <h2 className="max-w-[18ch] text-4xl leading-tight font-bold sm:text-6xl">{title}</h2>
           <p className="mt-5 max-w-[44ch] font-serif text-lg leading-relaxed opacity-85">{text}</p>
         </div>
-        <Link to={routes.login} className={btnPrimary}>
+        <Link to={routes.newPost} className={btnPrimary}>
           {cta}
         </Link>
       </div>

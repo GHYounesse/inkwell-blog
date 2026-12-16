@@ -9,6 +9,8 @@ export const site = {
 
 export const nav = {
   posts: "Posts",
+  categories: "Categories",
+  write: "Write",
   login: "Log in",
   logout: "Log out",
 } as const;

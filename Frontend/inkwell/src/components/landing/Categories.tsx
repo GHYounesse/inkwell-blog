@@ -19,10 +19,10 @@ export default function Categories({ categories }: Props) {
         {categories.map((c) => (
           <li key={c.id}>
             <Link
-              to={postsInCategory(c.categorie_name)}
+              to={postsInCategory(c.slug)}
               className="font-serif text-3xl font-semibold text-ink underline decoration-line-strong decoration-2 underline-offset-[6px] transition-colors hover:decoration-accent sm:text-4xl"
             >
-              {c.categorie_name}
+              {c.name}
               <sup className="ml-1.5 font-sans text-sm font-medium text-muted no-underline">
                 <span className="sr-only">, </span>
                 {c.post_count}

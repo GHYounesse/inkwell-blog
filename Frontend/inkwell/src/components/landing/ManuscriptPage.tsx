@@ -63,10 +63,10 @@ export default function ManuscriptPage({ status, post }: Props) {
             {!loading && !post && <p className="font-sans text-sm text-muted">{emptyPage.margin}</p>}
             {!loading && post && (
               <>
-                <CategoryLink name={post.category} />
+                <CategoryLink name={post.category} slug={post.category_slug} />
                 <PostMeta
                   author={post.author.username}
-                  date={post.date_posted}
+                  date={post.published_at}
                   likes={post.total_likes}
                   comments={post.comments_count}
                   className="sm:space-y-0.5"
@@ -88,7 +88,7 @@ export default function ManuscriptPage({ status, post }: Props) {
                 </p>
                 {post && (
                   <Link
-                    to={postsInCategory(post.category)}
+                    to={postsInCategory(post.category_slug)}
                     className={`mt-6 inline-block ${emphasisLink}`}
                   >
                     {moreFrom} {post.category}

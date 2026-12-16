@@ -10,6 +10,8 @@ export const posts = {
   newer: "Newer posts",
   older: "Older posts",
   pageOf: (page: number, total: number) => `Page ${page} of ${total}`,
+  drafts: "Your drafts",
+  emptyDrafts: "You have no drafts. Save a post as a draft while you are still writing it.",
 } as const;
 
 /** Used on every auth page. */
@@ -27,6 +29,74 @@ export const postPage = {
   error: "The post could not be loaded. Refresh the page to try again.",
   readingTime: (minutes: number) => `${minutes} min read`,
   moreIn: "More in",
+  draftBadge: "Draft",
+  draftNotice: "This is a draft. Only you can see it.",
+} as const;
+
+export const editor = {
+  newTitle: "Write a post",
+  editTitle: "Edit your post",
+  title: "Title",
+  category: "Category",
+  categoryPlaceholder: "Choose a category",
+  noCategories: "There are no categories yet. An admin has to add one before posts can be written.",
+  image: "Image",
+  imageHint: "Optional. A wide picture works best.",
+  content: "Post",
+  contentHint: "Leave a blank line between paragraphs.",
+  publish: "Publish post",
+  publishing: "Publishing\u2026",
+  saveDraft: "Save draft",
+  savingDraft: "Saving\u2026",
+  save: "Save changes",
+  saving: "Saving\u2026",
+  cancel: "Cancel",
+  forbidden: "Only the author can change this post.",
+} as const;
+
+export const postActions = {
+  edit: "Edit post",
+  delete: "Delete post",
+  confirm: "Delete this post? This can't be undone.",
+  confirmYes: "Delete",
+  confirmNo: "Keep post",
+  deleting: "Deleting\u2026",
+  failed: "The post could not be deleted. Try again.",
+} as const;
+
+export const categoriesPage = {
+  title: "Categories",
+  intro: "Every post belongs to one category.",
+  loading: "Loading categories\u2026",
+  error: "Categories could not be loaded. Refresh the page to try again.",
+  empty: "No categories yet.",
+  emptyAdmin: "No categories yet. Add the first one so people can start writing.",
+  add: "Add category",
+  rename: "Rename",
+  delete: "Delete",
+  confirm: (name: string) => `Delete \u201c${name}\u201d? This can't be undone.`,
+  confirmYes: "Delete",
+  confirmNo: "Keep it",
+  deleting: "Deleting\u2026",
+  deleteFailed: "The category could not be deleted. Try again.",
+} as const;
+
+export const categoryEditor = {
+  newTitle: "Add a category",
+  editTitle: "Rename category",
+  name: "Name",
+  description: "Description",
+  descriptionHint: "Optional. One line shown on the categories page.",
+  nameHint: "Short and general, like \u201cTravel\u201d or \u201cFood\u201d.",
+  create: "Add category",
+  creating: "Adding\u2026",
+  save: "Save changes",
+  saving: "Saving\u2026",
+  cancel: "Cancel",
+  loading: "Loading category\u2026",
+  notFound: "That category isn't here. It may have been deleted.",
+  error: "The category could not be loaded. Refresh the page to try again.",
+  forbidden: "Only admins can manage categories.",
 } as const;
 
 export const login = {
