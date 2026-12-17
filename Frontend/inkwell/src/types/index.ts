@@ -22,7 +22,11 @@ export interface Post {
   id: number;
   slug: string;
   title: string;
+  /** The post as HTML, already cleaned by the server. */
   content: string;
+  /** Plain-text preview. */
+  excerpt: string;
+  reading_minutes: number;
   image?: string | null;
   author: User;
   category?: Category;

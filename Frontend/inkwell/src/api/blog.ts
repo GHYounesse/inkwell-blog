@@ -52,6 +52,14 @@ export async function updateCategory(id: string, input: CategoryInput): Promise<
   return res.data;
 }
 
+/** Upload a picture to put inside a post. Resolves with its address. */
+export async function uploadPostImage(file: File): Promise<string> {
+  const data = new FormData();
+  data.append("image", file);
+  const res = await API.post<{ url: string }>("blog/uploads/", data);
+  return res.data.url;
+}
+
 /** Delete a category. Admins only, and only when it has no posts. */
 export async function deleteCategory(id: number): Promise<void> {
   await API.delete(`blog/categories/${id}/`);

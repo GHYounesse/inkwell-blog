@@ -21,7 +21,9 @@ vi.mock("../api/blog", () => ({
 const post: Post = makePost({
   id: 7,
   title: "A week in Rome",
-  content: "First paragraph.\n\nSecond paragraph\nwith a line break.",
+  content:
+    '<p>First paragraph.</p><h2>A heading</h2><p>Second <strong>bold</strong> and <span class="c-red">red</span>.</p>',
+  reading_minutes: 4,
   category: makeCategory(2, "Travel"),
   total_likes: 3,
   views: 12,
@@ -37,12 +39,12 @@ describe("PostDetail", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "A week in Rome" })).toBeInTheDocument();
     expect(screen.getByText("First paragraph.")).toBeInTheDocument();
-    expect(screen.getByText(/Second paragraph/)).toBeInTheDocument();
+    expect(screen.getByText(/Second/)).toBeInTheDocument();
     expect(screen.getByText("ada")).toBeInTheDocument();
     expect(screen.getByText("Dec 3, 2026")).toBeInTheDocument();
     expect(screen.getByText("3 likes")).toBeInTheDocument();
     expect(screen.getByText("2 comments")).toBeInTheDocument();
-    expect(screen.getByText(postPage.readingTime(1))).toBeInTheDocument();
+    expect(screen.getByText(postPage.readingTime(4))).toBeInTheDocument();
     expect(screen.getByRole("link", { name: `${postPage.moreIn} Travel` })).toHaveAttribute(
       "href",
       "/posts?category=travel",
@@ -56,11 +58,13 @@ describe("PostDetail", () => {
     expect(await screen.findByText(postPage.draftNotice)).toBeInTheDocument();
   });
 
-  it("splits the text into paragraphs", async () => {
+  it("shows the post's formatting", async () => {
     api.getPost = () => Promise.resolve(post);
     const { container } = show();
     await screen.findByRole("heading", { level: 1 });
-    expect(container.querySelectorAll("p.whitespace-pre-line")).toHaveLength(2);
+    expect(screen.getByRole("heading", { level: 2, name: "A heading" })).toBeInTheDocument();
+    expect(container.querySelector(".post-body strong")).toHaveTextContent("bold");
+    expect(container.querySelector(".post-body .c-red")).toHaveTextContent("red");
   });
 
   it("says when the post does not exist", async () => {

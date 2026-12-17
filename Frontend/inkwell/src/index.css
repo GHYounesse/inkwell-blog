@@ -3,6 +3,7 @@
 @import "@fontsource-variable/instrument-sans/index.css";
 @import "tailwindcss";
 @import "./styles/theme.css";
+@import "./styles/post-body.css";
 
 /* Dark mode is driven by <html data-theme="dark"> (see hooks/useTheme.ts and index.html). */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));

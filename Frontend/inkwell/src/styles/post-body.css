@@ -1,0 +1,157 @@
+/*
+ * How a post's text looks, both in the editor and on the page.
+ *
+ * The colour classes (c-red, h-yellow ...) are the only styling a post can carry; the
+ * server throws away anything else (see blog/richtext.py). Every colour has a light and
+ * a dark version, so a post stays readable whichever theme the reader uses.
+ */
+.post-body {
+  --c-red: #b91c1c;
+  --c-orange: #c2410c;
+  --c-green: #15803d;
+  --c-blue: #1d4ed8;
+  --c-purple: #7e22ce;
+  --c-gray: #6b7280;
+  --h-yellow: #facc15;
+  --h-green: #4ade80;
+  --h-blue: #60a5fa;
+  --h-pink: #f472b6;
+  --h-strength: 38%;
+
+  font-family: var(--font-serif);
+  font-size: 1.125rem;
+  line-height: 1.85;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+[data-theme="dark"] .post-body {
+  --c-red: #f87171;
+  --c-orange: #fb923c;
+  --c-green: #4ade80;
+  --c-blue: #60a5fa;
+  --c-purple: #c084fc;
+  --c-gray: #9ca3af;
+  --h-strength: 32%;
+}
+
+.post-body .c-red { color: var(--c-red); }
+.post-body .c-orange { color: var(--c-orange); }
+.post-body .c-green { color: var(--c-green); }
+.post-body .c-blue { color: var(--c-blue); }
+.post-body .c-purple { color: var(--c-purple); }
+.post-body .c-gray { color: var(--c-gray); }
+
+.post-body mark {
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 0.12em;
+  box-decoration-break: clone;
+}
+.post-body mark.h-yellow { background: color-mix(in srgb, var(--h-yellow) var(--h-strength), transparent); }
+.post-body mark.h-green { background: color-mix(in srgb, var(--h-green) var(--h-strength), transparent); }
+.post-body mark.h-blue { background: color-mix(in srgb, var(--h-blue) var(--h-strength), transparent); }
+.post-body mark.h-pink { background: color-mix(in srgb, var(--h-pink) var(--h-strength), transparent); }
+
+.post-body .ta-center { text-align: center; }
+.post-body .ta-right { text-align: right; }
+.post-body .ta-justify { text-align: justify; hyphens: auto; }
+
+.post-body > * + * { margin-top: 1.5rem; }
+
+.post-body h2,
+.post-body h3,
+.post-body h4 {
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+.post-body h2 { font-size: 1.75rem; margin-top: 2.5rem; }
+.post-body h3 { font-size: 1.4rem; margin-top: 2rem; }
+.post-body h4 { font-size: 1.15rem; margin-top: 1.75rem; }
+.post-body h2 + *, .post-body h3 + *, .post-body h4 + * { margin-top: 0.75rem; }
+
+.post-body a {
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.post-body a:hover { color: var(--accent-ink); }
+
+.post-body ul,
+.post-body ol { padding-left: 1.5rem; }
+.post-body ul { list-style: disc; }
+.post-body ol { list-style: decimal; }
+.post-body li + li { margin-top: 0.4rem; }
+.post-body li > p { margin: 0; }
+.post-body li::marker { color: var(--accent-ink); }
+
+.post-body blockquote {
+  border-left: 3px solid var(--accent);
+  padding-left: 1.25rem;
+  font-style: italic;
+  color: var(--text-secondary);
+}
+.post-body blockquote > * + * { margin-top: 0.75rem; }
+
+.post-body code {
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 0.9em;
+  background: var(--surface-secondary);
+  border-radius: 3px;
+  padding: 0.1em 0.35em;
+}
+.post-body pre {
+  overflow-x: auto;
+  background: var(--surface-secondary);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 1rem 1.25rem;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+.post-body pre code { background: none; padding: 0; font-size: inherit; }
+
+.post-body hr {
+  border: 0;
+  border-top: 1px solid var(--border-strong);
+  margin-block: 2.5rem;
+}
+
+.post-body img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+
+/* The big first letter of a post, on the post page only. */
+.post-body--cap > p:first-child::first-letter {
+  float: left;
+  margin: 0.25rem 0.75rem 0 0;
+  font-size: 4.25rem;
+  line-height: 0.78;
+  font-weight: 700;
+}
+
+/* The writing surface. */
+.post-body .ProseMirror {
+  min-height: 18rem;
+  outline: none;
+}
+.post-body .ProseMirror > * + * { margin-top: 1.5rem; }
+.post-body .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--text-muted);
+}
+.post-body .ProseMirror img.ProseMirror-selectednode {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+.post-body .ProseMirror a { cursor: text; }

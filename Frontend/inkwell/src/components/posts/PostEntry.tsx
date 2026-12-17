@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
 import { postPage as copy } from "../../content/pages";
-import { excerpt } from "../../lib/text";
 import { postPath } from "../../routes";
 import type { Post } from "../../types";
 import CategoryLink from "../ui/CategoryLink";
@@ -24,7 +23,7 @@ export default function PostEntry({ post }: { post: Post }) {
             </Link>
           </h2>
           <p className="mt-2 max-w-[62ch] font-serif leading-relaxed text-ink-2">
-            {excerpt(post.content)}
+            {post.excerpt}
           </p>
         </div>
 

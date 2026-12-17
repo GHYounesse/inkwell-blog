@@ -2,6 +2,7 @@ import { isAxiosError } from "axios";
 import { useContext } from "react";
 import { Link, useParams } from "react-router-dom";
 import PostActions from "../components/posts/PostActions";
+import PostBody from "../components/posts/PostBody";
 import CategoryLink from "../components/ui/CategoryLink";
 import Container from "../components/ui/Container";
 import PostMeta from "../components/ui/PostMeta";
@@ -10,7 +11,6 @@ import { postPage as copy } from "../content/pages";
 import { AuthContext } from "../contexts/AuthContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { usePost } from "../hooks/usePost";
-import { paragraphs, readingMinutes } from "../lib/text";
 import { emphasisLink, headingXl, textLink } from "../lib/ui";
 import { postsInCategory, routes } from "../routes";
 import type { Post } from "../types";
@@ -32,7 +32,6 @@ function Skeleton() {
 function Article({ post }: { post: Post }) {
   const auth = useContext(AuthContext);
   const isAuthor = Boolean(auth?.username) && auth?.username === post.author.username;
-  const body = paragraphs(post.content);
   const category = post.category;
 
   return (
@@ -51,7 +50,7 @@ function Article({ post }: { post: Post }) {
           likes={post.total_likes}
           comments={post.comments?.length ?? 0}
           views={post.views}
-          readingTime={copy.readingTime(readingMinutes(post.content))}
+          readingTime={copy.readingTime(post.reading_minutes)}
           className="lg:space-y-0.5"
         />
         {isAuthor && <PostActions postId={post.id} />}
@@ -73,19 +72,8 @@ function Article({ post }: { post: Post }) {
           />
         )}
 
-        <div className="mt-8 max-w-[65ch] space-y-6 font-serif text-[1.125rem] leading-[1.85] text-ink">
-          {body.map((text, i) => (
-            <p
-              key={i}
-              className={`whitespace-pre-line ${
-                i === 0
-                  ? "first-letter:float-left first-letter:mt-1 first-letter:mr-3 first-letter:text-[4.25rem] first-letter:leading-[0.78] first-letter:font-bold"
-                  : ""
-              }`}
-            >
-              {text}
-            </p>
-          ))}
+        <div className="mt-8">
+          <PostBody html={post.content} dropCap />
         </div>
 
         {category && (

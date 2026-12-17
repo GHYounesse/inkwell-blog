@@ -4,6 +4,7 @@ import type { FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { createPost, updatePost } from "../api/blog";
 import FormError from "../components/auth/FormError";
+import RichTextEditor from "../components/editor/RichTextEditor";
 import Container from "../components/ui/Container";
 import FormField from "../components/ui/FormField";
 import ImageField from "../components/ui/ImageField";
@@ -11,7 +12,6 @@ import RuledPaper from "../components/ui/RuledPaper";
 import SelectField from "../components/ui/SelectField";
 import Sheet from "../components/ui/Sheet";
 import StatusMessage from "../components/ui/StatusMessage";
-import TextAreaField from "../components/ui/TextAreaField";
 import { auth as common, editor as copy, postPage } from "../content/pages";
 import { AuthContext } from "../contexts/AuthContext";
 import { useCategories } from "../hooks/useCategories";
@@ -99,14 +99,12 @@ function EditorForm({ post }: FormProps) {
         onChange={setImage}
       />
 
-      <TextAreaField
+      <RichTextEditor
         label={copy.content}
         hint={copy.contentHint}
         value={content}
-        onChange={(e) => setContent(e.target.value)}
+        onChange={setContent}
         error={errors.fields.content}
-        rows={14}
-        required
       />
 
       <FormError>{message}</FormError>

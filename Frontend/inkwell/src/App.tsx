@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { lazy, Suspense, useContext } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import RequireAdmin from "./components/auth/RequireAdmin";
 import RequireAuth from "./components/auth/RequireAuth";
@@ -11,11 +11,14 @@ import Login from "./pages/Login";
 import Categories from "./pages/Categories";
 import CategoryEditor from "./pages/CategoryEditor";
 import PostDetail from "./pages/PostDetail";
-import PostEditor from "./pages/PostEditor";
 import Posts from "./pages/Posts";
 import Register from "./pages/Register";
 import ResetPassword from "./pages/ResetPassword";
+import StatusMessage from "./components/ui/StatusMessage";
 import { routes } from "./routes";
+
+// The editor is large and only writers need it, so it loads when they open the write page.
+const PostEditor = lazy(() => import("./pages/PostEditor"));
 
 function App() {
   const auth = useContext(AuthContext);
@@ -27,6 +30,7 @@ function App() {
     <>
       <Header />
       <main className="flex-1">
+        <Suspense fallback={<StatusMessage>Loading…</StatusMessage>}>
         <Routes>
           {/* Logged-out visitors get the landing page; logged-in users get the feed. */}
           <Route path={routes.home} element={showLanding ? <Landing /> : <Posts />} />
@@ -70,6 +74,7 @@ function App() {
           <Route path={routes.forgotPassword} element={<ForgotPassword />} />
           <Route path={routes.resetPassword} element={<ResetPassword />} />
         </Routes>
+        </Suspense>
       </main>
       <Footer minimal={!showLanding} />
     </>

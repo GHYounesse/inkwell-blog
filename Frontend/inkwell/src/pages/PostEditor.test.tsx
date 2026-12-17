@@ -31,7 +31,7 @@ const categories = [makeCategory(1, "Technology"), makeCategory(2, "Writing")];
 const existing: Post = makePost({
   id: 5,
   title: "Old title",
-  content: "Old body",
+  content: "<p>Old body</p>",
   category: categories[1],
 });
 
@@ -51,7 +51,7 @@ beforeEach(() => {
 async function fillNewPost() {
   await userEvent.type(screen.getByLabelText(copy.title), "My post");
   await userEvent.selectOptions(await screen.findByLabelText(copy.category), "2");
-  await userEvent.type(screen.getByLabelText(copy.content), "Hello there");
+  await userEvent.type(screen.getByRole("textbox", { name: copy.content }), "Hello there");
 }
 
 describe("PostEditor: new post", () => {
@@ -66,7 +66,7 @@ describe("PostEditor: new post", () => {
     await userEvent.click(screen.getByRole("button", { name: copy.publish }));
 
     expect(sent).toEqual([
-      { title: "My post", content: "Hello there", categoryId: 2, status: "published", image: null },
+      { title: "My post", content: "<p>Hello there</p>", categoryId: 2, status: "published", image: null },
     ]);
     expect(await screen.findByText("elsewhere")).toBeInTheDocument();
     expect(screen.getByTestId("path")).toHaveTextContent("/posts/9");
@@ -118,7 +118,7 @@ describe("PostEditor: edit post", () => {
 
     const title = await screen.findByLabelText(copy.title);
     expect(title).toHaveValue("Old title");
-    expect(screen.getByLabelText(copy.content)).toHaveValue("Old body");
+    expect(screen.getByRole("textbox", { name: copy.content })).toHaveTextContent("Old body");
     expect(await screen.findByLabelText(copy.category)).toHaveValue("2");
 
     await userEvent.clear(title);
@@ -127,7 +127,7 @@ describe("PostEditor: edit post", () => {
 
     await screen.findByText("elsewhere");
     expect(calls).toEqual([
-      ["5", { title: "New title", content: "Old body", categoryId: 2, status: "published", image: null }],
+      ["5", { title: "New title", content: "<p>Old body</p>", categoryId: 2, status: "published", image: null }],
     ]);
     expect(screen.getByTestId("path")).toHaveTextContent("/posts/5");
   });
