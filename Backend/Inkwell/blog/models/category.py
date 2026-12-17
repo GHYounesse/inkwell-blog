@@ -1,9 +1,25 @@
 from django.db import models
 
-from ..slugs import unique_slug
-
+from ..slugs import save_with_unique_slug
 
 class Category(models.Model):
+    """
+    A topic that every post belongs to.
+
+    Only admins create, rename or delete categories. 
+    A category that still has posts cannot be deleted,drafts included.
+
+    Fields:
+        name: Shown to readers. Unique, and compared ignoring case by the API.
+        slug: Used in URLs (/posts?category=travel). Made from the name when the
+            category is created.
+        description: One optional line shown on the categories page.
+        created_at / updated_at: Set automatically.
+
+    Related names:
+        posts: the posts in this category.
+    """
+
     name = models.CharField(
         max_length=100,
         unique=True,
@@ -22,6 +38,6 @@ class Category(models.Model):
         return self.name
 
     def save(self, *args, **kwargs):
-        if not self.slug:
-            self.slug = unique_slug(Category, self.name, "category")
-        super().save(*args, **kwargs)
+        save_with_unique_slug(
+            self, self.name, "category", lambda: super(Category, self).save(*args, **kwargs)
+        )

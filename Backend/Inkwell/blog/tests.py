@@ -2,6 +2,8 @@ import io
 import shutil
 import tempfile
 
+from unittest import mock
+
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
@@ -10,7 +12,8 @@ from django.urls import reverse
 from rest_framework.test import APITestCase
 
 from django.db.models import ProtectedError
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
+from django.test.utils import CaptureQueriesContext
 
 from .models.category import Category
 from .models.comment import Comment
@@ -335,13 +338,14 @@ class ModelRuleTests(APITestCase):
         with self.assertRaises(IntegrityError), transaction.atomic():
             Category.objects.create(name="Food")
 
-    def test_a_100_character_title_gets_a_unique_slug(self):
+    def test_a_100_character_title_still_fits_its_slug(self):
         cat = Category.objects.create(name="Food")
         title = "a" * 100
         first = Post.objects.create(title=title, content="c", author=self.user, category=cat)
         second = Post.objects.create(title=title, content="c", author=self.user, category=cat)
-        self.assertEqual(first.slug, "a" * 100)
-        self.assertEqual(second.slug, "a" * 100 + "-2")
+        self.assertRegex(first.slug, r"^a{100}-[a-z0-9]{6}$")
+        self.assertNotEqual(first.slug, second.slug)
+        self.assertLessEqual(len(first.slug), 120)
 
     def test_models_are_registered_from_the_package(self):
         from . import models
@@ -487,3 +491,90 @@ class TimestampTests(APITestCase):
         res = self.client.patch("/api/users/profile/", {"bio": "I write about trains."})
         self.assertEqual(res.status_code, 200)
         self.assertEqual(self.client.get("/api/users/profile/").data["bio"], "I write about trains.")
+
+
+class PostSlugTests(APITestCase):
+    """A post's slug is the title plus a random suffix: unique without looking anything up."""
+
+    def setUp(self):
+        self.user = User.objects.create_user("ada", "a@example.com", "pw12345!")
+        self.cat = Category.objects.create(name="Tech")
+
+    def make(self, title="Hello World"):
+        return Post.objects.create(title=title, content="c", author=self.user, category=self.cat)
+
+    def test_the_slug_is_the_title_plus_a_suffix(self):
+        self.assertRegex(self.make().slug, r"^hello-world-[a-z0-9]{6}$")
+
+    def test_the_same_title_never_gives_the_same_slug(self):
+        slugs = {self.make().slug for _ in range(20)}
+        self.assertEqual(len(slugs), 20)
+
+    def test_creating_a_post_makes_no_slug_lookups(self):
+        with CaptureQueriesContext(connection) as queries:
+            self.make()
+        self.assertFalse([q for q in queries if "SELECT" in q["sql"] and "slug" in q["sql"].split("WHERE")[-1]])
+
+    def test_a_title_with_no_letters_uses_a_fallback(self):
+        self.assertRegex(self.make("!!!").slug, r"^post-[a-z0-9]{6}$")
+
+    def test_the_slug_is_kept_when_the_title_changes(self):
+        post = self.make()
+        slug = post.slug
+        post.title = "Something else"
+        post.save()
+        self.assertEqual(Post.objects.get().slug, slug)
+
+    def test_a_slug_that_is_already_set_is_kept(self):
+        post = Post(title="Hello", content="c", author=self.user, category=self.cat, slug="my-own-slug")
+        post.save()
+        self.assertEqual(post.slug, "my-own-slug")
+
+
+class CategorySlugRaceTests(APITestCase):
+    """Category slugs are clean (food, food-2). Another request can take one between choosing it and saving."""
+
+    def make(self, name):
+        return Category(name=name)
+
+    def test_a_lost_race_picks_the_next_free_slug(self):
+        Category.objects.create(name="Art & Craft")
+        from . import slugs
+
+        real = slugs.unique_slug
+        # The first answer is already taken, as if another request had just saved it.
+        with mock.patch.object(slugs, "unique_slug", side_effect=["art-craft", real(Category, "Art Craft", "category")]):
+            cat = self.make("Art Craft")
+            cat.save()
+        self.assertEqual(cat.slug, "art-craft-2")
+        self.assertEqual(Category.objects.count(), 2)
+
+    def test_it_gives_up_after_a_few_lost_races(self):
+        Category.objects.create(name="Art & Craft")
+        from . import slugs
+
+        with mock.patch.object(slugs, "unique_slug", return_value="art-craft"):
+            with self.assertRaises(IntegrityError):
+                self.make("Art Craft").save()
+        self.assertEqual(Category.objects.count(), 1)
+
+    def test_other_integrity_errors_are_not_retried(self):
+        Category.objects.create(name="Tech")
+        from . import slugs
+
+        with mock.patch.object(slugs, "unique_slug", wraps=slugs.unique_slug) as spy:
+            with self.assertRaises(IntegrityError):
+                Category.objects.create(name="Tech")  # the name is already taken
+        self.assertEqual(spy.call_count, 1)
+
+    def test_a_save_inside_a_transaction_survives_a_lost_race(self):
+        Category.objects.create(name="Art & Craft")
+        from . import slugs
+
+        real = slugs.unique_slug
+        with transaction.atomic():
+            with mock.patch.object(slugs, "unique_slug", side_effect=["art-craft", real(Category, "Art Craft", "category")]):
+                cat = self.make("Art Craft")
+                cat.save()
+            self.assertEqual(Category.objects.count(), 2)  # the outer transaction still works
+        self.assertEqual(cat.slug, "art-craft-2")
