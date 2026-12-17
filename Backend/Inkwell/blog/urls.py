@@ -7,6 +7,7 @@ from .views.comment import CommentViewSet
 from .views.notification import NotificationViewSet
 from .views.report import ReportViewSet
 from .views.landing import landing
+from .views.upload import upload_image
 
 router = DefaultRouter()
 router.register(r'posts', PostViewSet, basename='post')
@@ -18,5 +19,6 @@ router.register(r'reports', ReportViewSet, basename='report')
 
 urlpatterns = [
     path('landing/', landing, name='landing'),
+    path('uploads/', upload_image, name='upload-image'),
     path('', include(router.urls)),
 ]

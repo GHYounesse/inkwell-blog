@@ -353,7 +353,7 @@ class ModelRuleTests(APITestCase):
         from . import models
         self.assertEqual(
             sorted(models.__all__),
-            ["Category", "Comment", "Notification", "Post", "Report", "Tag"],
+            ["Category", "Comment", "ContentImage", "Notification", "Post", "Report", "Tag"],
         )
 
 
@@ -752,3 +752,259 @@ class ReportTests(APITestCase):
         Report.objects.create(reporter=self.bob, post=self.post, reason="spam")
         self.post.delete()
         self.assertFalse(Report.objects.exists())
+
+
+class CleanHtmlTests(APITestCase):
+    """Post content is HTML shown to every reader, so what is saved must be safe."""
+
+    def clean(self, value):
+        from .richtext import clean_html
+
+        return clean_html(value)
+
+    def test_formatting_is_kept(self):
+        html = (
+            "<h2>Title</h2><p>Some <strong>bold</strong>, <em>italic</em>, <u>under</u> and "
+            "<s>struck</s> text.</p><ul><li>one</li></ul><ol><li>two</li></ol>"
+            "<blockquote><p>quote</p></blockquote><pre><code>x = 1</code></pre><hr>"
+        )
+        self.assertEqual(self.clean(html), html.replace("<hr>", "<hr>"))
+
+    def test_scripts_and_embeds_are_removed(self):
+        out = self.clean('<p>Hi</p><script>alert(1)</script><iframe src="https://evil"></iframe><style>p{}</style>')
+        self.assertEqual(out, "<p>Hi</p>")
+
+    def test_event_handlers_and_styles_are_removed(self):
+        out = self.clean('<p onclick="x()" style="color:red" id="a">Hi</p>')
+        self.assertEqual(out, "<p>Hi</p>")
+
+    def test_dangerous_links_are_removed(self):
+        for href in ("javascript:alert(1)", "JaVaScRiPt:alert(1)", "data:text/html,<script>1</script>", "vbscript:x"):
+            self.assertNotIn("href", self.clean(f'<a href="{href}">x</a>'), href)
+
+    def test_links_are_safe_to_follow(self):
+        out = self.clean('<a href="https://example.com" target="_blank">x</a>')
+        self.assertIn('href="https://example.com"', out)
+        self.assertIn("noopener", out)
+        self.assertIn("nofollow", out)
+        self.assertNotIn("target", self.clean('<a href="https://example.com" target="_top">x</a>'))
+        self.assertIn("mailto:a@example.com", self.clean('<a href="mailto:a@example.com">m</a>'))
+
+    def test_only_palette_classes_survive(self):
+        out = self.clean('<span class="c-red evil h-yellow">x</span><p class="ta-center other">y</p><span class="evil">z</span>')
+        self.assertEqual(out, '<span class="c-red h-yellow">x</span><p class="ta-center">y</p><span>z</span>')
+
+    def test_pictures_must_be_our_own_uploads(self):
+        ours = "/media/post_content/2026/12/a.png"
+        self.assertIn(f'src="{ours}"', self.clean(f'<img src="{ours}" alt="A cat">'))
+        self.assertIn('src="http://testserver/media/post_content/a.png"', self.clean('<img src="http://testserver/media/post_content/a.png">'))
+        for src in (
+            "https://evil.example/tracker.png",
+            "javascript:alert(1)",
+            "data:image/png;base64,AAAA",
+            "/media/profile_pics/me.png",
+            "/media/post_content/../secret.png",
+        ):
+            self.assertNotIn("<img", self.clean(f'<img src="{src}">'), src)
+
+    def test_a_picture_without_a_source_is_dropped(self):
+        self.assertEqual(self.clean('<p>a</p><img alt="x" onerror="x()">'), "<p>a</p>")
+
+    def test_the_alt_text_is_kept_and_escaped(self):
+        out = self.clean('<img src="/media/post_content/a.png" alt="a &quot;cat&quot; &lt;b&gt;">')
+        self.assertIn("alt=", out)
+        self.assertNotIn("<b>", out)
+
+    def test_plain_text_still_works(self):
+        self.assertEqual(self.clean("Just words"), "Just words")
+        self.assertEqual(self.clean("1 < 2 & 3"), "1 &lt; 2 &amp; 3")
+
+    def test_empty_paragraphs_at_the_end_are_dropped(self):
+        self.assertEqual(self.clean("<h2>One</h2><p></p>"), "<h2>One</h2>")
+        self.assertEqual(self.clean("<p>a</p><p><br></p><p> </p>"), "<p>a</p>")
+        self.assertEqual(self.clean("<p>a</p><p></p><p>b</p>"), "<p>a</p><p></p><p>b</p>")
+
+    def test_unclosed_and_nested_junk_is_repaired(self):
+        self.assertEqual(self.clean("<p><strong>bold"), "<p><strong>bold</strong></p>")
+
+
+class PlainTextTests(APITestCase):
+    def test_text_without_tags_and_with_spaces_between_blocks(self):
+        from .richtext import plain_text
+
+        self.assertEqual(plain_text("<h2>One</h2><p>Two&nbsp;&amp; three</p><ul><li>a</li><li>b</li></ul>"), "One Two & three a b")
+        self.assertEqual(plain_text("<p>line<br>break</p>"), "line break")
+        self.assertEqual(plain_text(""), "")
+
+    def test_excerpt_and_reading_time(self):
+        from .richtext import excerpt, reading_minutes
+
+        self.assertEqual(excerpt("alpha beta gamma delta", 12), "alpha beta…")
+        self.assertEqual(excerpt("short"), "short")
+        self.assertEqual(reading_minutes("hi"), 1)
+        self.assertEqual(reading_minutes("word " * 660), 3)
+
+
+class RichPostTests(APITestCase):
+    def setUp(self):
+        self.ada = User.objects.create_user("ada", "a@example.com", "pw12345!")
+        self.cat = Category.objects.create(name="Tech")
+        self.url = "/api/blog/posts/"
+        self.client.force_authenticate(self.ada)
+
+    def write(self, content, **extra):
+        return self.client.post(
+            self.url, {"title": "T", "content": content, "category_id": self.cat.id, **extra}
+        )
+
+    def test_content_is_cleaned_when_saved(self):
+        res = self.write('<p onclick="x()">Hi</p><script>alert(1)</script>')
+        self.assertEqual(res.status_code, 201)
+        self.assertEqual(res.data["content"], "<p>Hi</p>")
+        self.assertEqual(Post.objects.get().content, "<p>Hi</p>")
+
+    def test_content_is_cleaned_on_every_save_path_not_only_the_api(self):
+        post = Post.objects.create(title="t", content="<p>a</p><script>1</script>", author=self.ada, category=self.cat)
+        self.assertEqual(post.content, "<p>a</p>")
+        post.content = "<p>b</p><iframe></iframe>"
+        post.save()
+        post.refresh_from_db()
+        self.assertEqual(post.content, "<p>b</p>")
+
+    def test_a_post_with_nothing_left_is_rejected(self):
+        for empty in ("", "   ", "<p></p>", "<script>alert(1)</script>", "<p><br></p>"):
+            res = self.write(empty)
+            self.assertEqual(res.status_code, 400, empty)
+            self.assertIn("content", res.data)
+
+    def test_a_post_of_only_a_picture_is_allowed(self):
+        res = self.write('<p><img src="/media/post_content/a.png" alt=""></p>')
+        self.assertEqual(res.status_code, 201)
+
+    def test_a_very_long_post_is_rejected(self):
+        self.assertEqual(self.write("<p>" + "a" * 200_001 + "</p>").status_code, 400)
+
+    def test_plain_text_copy_excerpt_and_reading_time(self):
+        res = self.write("<h2>Head</h2><p>" + "word " * 100 + "</p>")
+        post = Post.objects.get()
+        self.assertTrue(post.content_text.startswith("Head word word"))
+        self.assertNotIn("<", post.content_text)
+        self.assertTrue(res.data["excerpt"].endswith("…"))
+        self.assertLessEqual(len(res.data["excerpt"]), 221)
+        self.assertEqual(res.data["reading_minutes"], 1)
+        self.assertNotIn("content_text", res.data)
+
+    def test_search_looks_at_the_text_not_the_markup(self):
+        self.write("<p>Learning <strong>python</strong> today</p>")
+        self.write('<p class="c-red">Something else</p>')
+        titles = lambda q: len(self.client.get(self.url, {"q": q}).data["results"])
+        self.assertEqual(titles("python"), 1)
+        self.assertEqual(titles("strong"), 0)
+        self.assertEqual(titles("class"), 0)
+
+    def test_the_landing_excerpt_has_no_markup(self):
+        self.write("<h2>Head</h2><p>Body text</p>")
+        card = self.client.get("/api/blog/landing/").data["trending"][0]
+        self.assertEqual(card["excerpt"], "Head Body text")
+
+
+class LegacyContentMigrationTests(APITestCase):
+    def test_plain_text_posts_become_paragraphs(self):
+        import html
+        import importlib
+        import re
+
+        module = importlib.import_module("blog.migrations.0008_rich_content")
+
+        class FakePost:
+            def __init__(self, content):
+                self.pk = 1
+                self.content = content
+
+        updates = {}
+
+        class FakeQuery:
+            def __init__(self, posts):
+                self.posts = posts
+
+            def all(self):
+                return self
+
+            def iterator(self):
+                return iter(self.posts)
+
+            def filter(self, pk):
+                return types.SimpleNamespace(update=lambda **kw: updates.update(kw))
+
+        import types
+
+        post = FakePost("First line\nsame paragraph\n\nSecond <b>paragraph</b> & more")
+        apps = types.SimpleNamespace(
+            get_model=lambda app, name: types.SimpleNamespace(objects=FakeQuery([post]))
+        )
+        module.plain_text_to_html(apps, None)
+        self.assertEqual(
+            updates["content"],
+            "<p>First line<br>same paragraph</p><p>Second &lt;b&gt;paragraph&lt;/b&gt; &amp; more</p>",
+        )
+        self.assertEqual(updates["content_text"], "First line same paragraph Second <b>paragraph</b> & more")
+
+
+class UploadImageTests(APITestCase):
+    def setUp(self):
+        self.ada = User.objects.create_user("ada", "a@example.com", "pw12345!")
+        self.url = "/api/blog/uploads/"
+        self.media = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.media, ignore_errors=True)
+
+    def png_file(self):
+        return SimpleUploadedFile("pic.png", tiny_png(), content_type="image/png")
+
+    def upload(self, file):
+        with override_settings(MEDIA_ROOT=self.media):
+            return self.client.post(self.url, {"image": file}, format="multipart")
+
+    def test_visitors_cannot_upload(self):
+        self.assertEqual(self.upload(self.png_file()).status_code, 401)
+
+    def test_a_picture_is_stored_and_its_url_returned(self):
+        self.client.force_authenticate(self.ada)
+        res = self.upload(self.png_file())
+        self.assertEqual(res.status_code, 201)
+        self.assertRegex(res.data["url"], r"^http://testserver/media/post_content/\d{4}/\d{2}/.+\.png$")
+        from .models import ContentImage
+
+        self.assertEqual(ContentImage.objects.get().uploader, self.ada)
+
+    def test_the_returned_url_is_accepted_in_a_post(self):
+        from .richtext import clean_html
+
+        self.client.force_authenticate(self.ada)
+        url = self.upload(self.png_file()).data["url"]
+        self.assertIn("<img", clean_html(f'<img src="{url}" alt="x">'))
+
+    def test_things_that_are_not_pictures_are_rejected(self):
+        self.client.force_authenticate(self.ada)
+        text = SimpleUploadedFile("a.png", b"not a picture", content_type="image/png")
+        svg = SimpleUploadedFile("a.svg", b'<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>', content_type="image/svg+xml")
+        self.assertEqual(self.upload(text).status_code, 400)
+        self.assertEqual(self.upload(svg).status_code, 400)
+
+    def test_other_picture_formats_are_rejected(self):
+        self.client.force_authenticate(self.ada)
+        buffer = io.BytesIO()
+        Image.new("RGB", (2, 2)).save(buffer, format="BMP")
+        bmp = SimpleUploadedFile("a.bmp", buffer.getvalue(), content_type="image/bmp")
+        res = self.upload(bmp)
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("image", res.data)
+
+    def test_big_pictures_are_rejected(self):
+        self.client.force_authenticate(self.ada)
+        with mock.patch("blog.serializers.MAX_IMAGE_BYTES", 10):
+            self.assertEqual(self.upload(self.png_file()).status_code, 400)
+
+    def test_a_missing_file_is_an_error(self):
+        self.client.force_authenticate(self.ada)
+        with override_settings(MEDIA_ROOT=self.media):
+            self.assertEqual(self.client.post(self.url, {}, format="multipart").status_code, 400)

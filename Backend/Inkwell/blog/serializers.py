@@ -1,6 +1,7 @@
 from django.contrib.auth.models import User
 from rest_framework import serializers
-from .models import Category, Comment, Notification, Post, Report, Tag
+from .models import Category, Comment, ContentImage, Notification, Post, Report, Tag
+from .richtext import MAX_CONTENT_LENGTH, clean_html, excerpt, has_content, reading_minutes
 
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
@@ -63,6 +64,8 @@ class PostSerializer(serializers.ModelSerializer):
     comments = serializers.SerializerMethodField()
     tags = serializers.StringRelatedField(many=True, read_only=True)
 
+    excerpt = serializers.SerializerMethodField()
+    reading_minutes = serializers.SerializerMethodField()
     total_likes = serializers.SerializerMethodField()
     is_liked = serializers.SerializerMethodField()
     is_saved = serializers.SerializerMethodField()
@@ -86,6 +89,8 @@ class PostSerializer(serializers.ModelSerializer):
             "id",
             "title",
             "content",
+            "excerpt",
+            "reading_minutes",
             "image",
             "author",
             "slug",
@@ -104,6 +109,20 @@ class PostSerializer(serializers.ModelSerializer):
             "tag_ids",
         ]
         read_only_fields = ["slug", "published_at"]
+
+    def validate_content(self, value):
+        if len(value) > MAX_CONTENT_LENGTH:
+            raise serializers.ValidationError("This post is too long.")
+        # Check what will actually be saved: a post made only of removed markup is empty.
+        if not has_content(clean_html(value)):
+            raise serializers.ValidationError("Write something first.")
+        return value
+
+    def get_excerpt(self, obj):
+        return excerpt(obj.content_text)
+
+    def get_reading_minutes(self, obj):
+        return reading_minutes(obj.content_text)
 
     def get_comments(self, obj):
         top_level = [c for c in obj.comments.all() if c.parent_id is None]
@@ -175,3 +194,29 @@ class ReportReviewSerializer(serializers.ModelSerializer):
     class Meta:
         model = Report
         fields = ["id", "status"]
+
+
+ALLOWED_IMAGE_FORMATS = {"JPEG", "PNG", "GIF", "WEBP"}
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
+
+
+class ContentImageSerializer(serializers.ModelSerializer):
+    """A picture uploaded from the post editor. Answers with the URL to put in the post."""
+
+    url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ContentImage
+        fields = ["id", "image", "url"]
+        extra_kwargs = {"image": {"write_only": True}}
+
+    def validate_image(self, value):
+        if value.size > MAX_IMAGE_BYTES:
+            raise serializers.ValidationError("The picture must be smaller than 5 MB.")
+        # DRF has already opened the file with Pillow (so SVG and other non-pictures fail).
+        if value.image.format not in ALLOWED_IMAGE_FORMATS:
+            raise serializers.ValidationError("Use a JPEG, PNG, GIF or WebP picture.")
+        return value
+
+    def get_url(self, obj):
+        return self.context["request"].build_absolute_uri(obj.image.url)

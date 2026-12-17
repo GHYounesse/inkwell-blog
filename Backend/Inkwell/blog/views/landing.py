@@ -5,10 +5,10 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
 from ..models import Category, Comment, Post
+from ..richtext import EXCERPT_LENGTH, excerpt
 from ..serializers import UserSerializer
 
 TRENDING_LIMIT = 3
-EXCERPT_LENGTH = 220
 
 
 class LandingPostSerializer(serializers.ModelSerializer):
@@ -38,10 +38,7 @@ class LandingPostSerializer(serializers.ModelSerializer):
         ]
 
     def get_excerpt(self, obj):
-        text = " ".join(obj.content.split())
-        if len(text) <= EXCERPT_LENGTH:
-            return text
-        return text[:EXCERPT_LENGTH].rsplit(" ", 1)[0] + "…"
+        return excerpt(obj.content_text, EXCERPT_LENGTH)
 
 
 @api_view(["GET"])

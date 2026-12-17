@@ -2,6 +2,7 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
+from ..richtext import clean_html, plain_text
 from ..slugs import random_slug
 from .category import Category
 from .tag import Tag
@@ -23,6 +24,8 @@ class Post(models.Model):
         title: The headline.
         content: The post, as HTML written in the rich-text editor. Cleaned on every
             save (blog/richtext.py), so only formatting from the allow-list survives.
+        content_text: The same content as plain text, kept for search, excerpts and
+            reading time. Made by save(); not editable.
         category: Required. Protected: it cannot be deleted while it has posts.
         tags: Optional.
         image: Optional cover picture.
@@ -56,6 +59,7 @@ class Post(models.Model):
     )
     title = models.CharField(max_length=100)
     content = models.TextField()
+    content_text = models.TextField(editable=False, blank=True)
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="posts")
     tags = models.ManyToManyField(Tag, blank=True, related_name="posts")
     image = models.ImageField(null=True, blank=True, upload_to="post_images")
@@ -80,6 +84,8 @@ class Post(models.Model):
 
     def save(self, *args, **kwargs):
         """Clean the content, stamp published_at on first publication, and give it a slug."""
+        self.content = clean_html(self.content)
+        self.content_text = plain_text(self.content)
         if self.status == self.Status.PUBLISHED and self.published_at is None:
             self.published_at = timezone.now()
         if not self.slug:

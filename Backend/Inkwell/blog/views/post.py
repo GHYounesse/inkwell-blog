@@ -53,7 +53,7 @@ class PostViewSet(viewsets.ModelViewSet):
         if q:
             qs = qs.filter(
                 Q(title__icontains=q) |
-                Q(content__icontains=q)
+                Q(content_text__icontains=q)
             )
 
         if category:
