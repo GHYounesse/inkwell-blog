@@ -9,7 +9,12 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework import generics, permissions
-from .models import Profile
+from django.contrib.auth import get_user_model
+from django.db import IntegrityError
+from django.shortcuts import get_object_or_404
+
+from blog.models import Notification, Post
+from .models import Follow, Profile
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
@@ -94,3 +99,44 @@ class PasswordResetConfirmView(APIView):
             {"message": "Password has been reset successfully."},
             status=status.HTTP_200_OK
         )
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def public_profile(request, username):
+    """A writer's public page: bio, avatar and counts, and whether the viewer follows them."""
+    user = get_object_or_404(get_user_model(), username=username)
+    viewer = request.user
+    return Response({
+        "username": user.username,
+        "bio": user.profile.bio,
+        "image": request.build_absolute_uri(user.profile.image.url) if user.profile.image else None,
+        "posts_count": Post.objects.filter(author=user, status=Post.Status.PUBLISHED).count(),
+        "followers_count": user.followers.count(),
+        "following_count": user.following.count(),
+        "is_following": viewer.is_authenticated and user.followers.filter(follower=viewer).exists(),
+    })
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def toggle_follow(request, username):
+    """Follow a writer, or stop following them if you already do."""
+    target = get_object_or_404(get_user_model(), username=username)
+    if target == request.user:
+        return Response({"detail": "You cannot follow yourself."}, status=status.HTTP_400_BAD_REQUEST)
+
+    existing = Follow.objects.filter(follower=request.user, following=target)
+    if existing.exists():
+        existing.delete()
+        following = False
+    else:
+        try:
+            Follow.objects.create(follower=request.user, following=target)
+            Notification.objects.create(
+                sender=request.user, receiver=target, notification_type="follow"
+            )
+        except IntegrityError:
+            pass  # Followed in a parallel request: the result is the same.
+        following = True
+
+    return Response({"following": following, "followers_count": target.followers.count()})

@@ -2,8 +2,6 @@ import io
 import shutil
 import tempfile
 
-from unittest import mock
-
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
@@ -11,12 +9,16 @@ from PIL import Image
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
+from unittest import mock
+
 from django.db.models import ProtectedError
 from django.db import IntegrityError, connection, transaction
 from django.test.utils import CaptureQueriesContext
 
 from .models.category import Category
 from .models.comment import Comment
+from .models.notification import Notification
+from .models.report import Report
 from .models.post import Post
 from .views.landing import EXCERPT_LENGTH
 
@@ -351,7 +353,7 @@ class ModelRuleTests(APITestCase):
         from . import models
         self.assertEqual(
             sorted(models.__all__),
-            ["Category", "Comment", "Notification", "Post", "Reply", "Tag"],
+            ["Category", "Comment", "Notification", "Post", "Report", "Tag"],
         )
 
 
@@ -578,3 +580,175 @@ class CategorySlugRaceTests(APITestCase):
                 cat.save()
             self.assertEqual(Category.objects.count(), 2)  # the outer transaction still works
         self.assertEqual(cat.slug, "art-craft-2")
+
+
+class ReplyTests(APITestCase):
+    def setUp(self):
+        self.ada = User.objects.create_user("ada", "a@example.com", "pw12345!")
+        self.bob = User.objects.create_user("bob", "b@example.com", "pw12345!")
+        self.cat = Category.objects.create(name="Tech")
+        self.post = Post.objects.create(title="t", content="c", author=self.ada, category=self.cat)
+        self.top = Comment.objects.create(post=self.post, author=self.bob, text="Nice")
+        self.url = f"/api/blog/posts/{self.post.id}/comment/"
+
+    def test_a_reply_is_a_comment_with_a_parent(self):
+        self.client.force_authenticate(self.ada)
+        res = self.client.post(self.url, {"text": "Thanks", "parent": self.top.id})
+        self.assertEqual(res.status_code, 200)
+        reply = Comment.objects.get(text="Thanks")
+        self.assertEqual((reply.parent, reply.post, reply.author), (self.top, self.post, self.ada))
+
+    def test_the_post_lists_top_level_comments_with_replies_nested(self):
+        Comment.objects.create(post=self.post, author=self.ada, text="Thanks", parent=self.top)
+        data = self.client.get(f"/api/blog/posts/{self.post.id}/").data
+        self.assertEqual([c["text"] for c in data["comments"]], ["Nice"])
+        self.assertEqual([r["text"] for r in data["comments"][0]["replies"]], ["Thanks"])
+        res = self.client.get(f"/api/blog/posts/{self.post.id}/comments/")
+        self.assertEqual([c["text"] for c in res.data], ["Nice"])
+
+    def test_a_reply_notifies_the_person_answered_not_the_post_author(self):
+        self.client.force_authenticate(self.ada)  # the post's author answers Bob
+        self.client.post(self.url, {"text": "Thanks", "parent": self.top.id})
+        note = Notification.objects.get()
+        self.assertEqual((note.receiver, note.sender, note.notification_type), (self.bob, self.ada, "reply"))
+
+    def test_a_comment_notifies_the_post_author(self):
+        self.client.force_authenticate(self.bob)
+        self.client.post(self.url, {"text": "Again"})
+        note = Notification.objects.get()
+        self.assertEqual((note.receiver, note.notification_type), (self.ada, "comment"))
+
+    def test_replies_cannot_be_nested_deeper(self):
+        reply = Comment.objects.create(post=self.post, author=self.ada, text="r", parent=self.top)
+        self.client.force_authenticate(self.bob)
+        res = self.client.post(self.url, {"text": "deeper", "parent": reply.id})
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("parent", res.data)
+
+    def test_a_reply_must_be_on_the_same_post(self):
+        other = Post.objects.create(title="o", content="c", author=self.ada, category=self.cat)
+        self.client.force_authenticate(self.bob)
+        res = self.client.post(f"/api/blog/posts/{other.id}/comment/", {"text": "x", "parent": self.top.id})
+        self.assertEqual(res.status_code, 400)
+
+    def test_the_comment_list_leaves_replies_out(self):
+        Comment.objects.create(post=self.post, author=self.ada, text="r", parent=self.top)
+        res = self.client.get("/api/blog/comments/")
+        self.assertEqual([c["text"] for c in res.data["results"]], ["Nice"])
+
+    def test_model_rules(self):
+        from django.core.exceptions import ValidationError
+
+        reply = Comment(post=self.post, author=self.ada, text="r", parent=self.top)
+        reply.full_clean()
+        deeper = Comment(post=self.post, author=self.bob, text="d", parent=Comment.objects.create(
+            post=self.post, author=self.ada, text="r", parent=self.top))
+        with self.assertRaises(ValidationError):
+            deeper.full_clean()
+
+    def test_notifications_can_be_counted(self):
+        Notification.objects.create(sender=self.bob, receiver=self.ada, notification_type="like", post=self.post)
+        self.client.force_authenticate(self.ada)
+        self.assertEqual(self.client.get("/api/blog/notifications/unread_count/").data, {"unread": 1})
+
+
+class ReportTests(APITestCase):
+    def setUp(self):
+        self.ada = User.objects.create_user("ada", "a@example.com", "pw12345!")
+        self.bob = User.objects.create_user("bob", "b@example.com", "pw12345!")
+        self.root = User.objects.create_user("root", "r@example.com", "pw12345!", is_staff=True)
+        self.cat = Category.objects.create(name="Tech")
+        self.post = Post.objects.create(title="t", content="c", author=self.ada, category=self.cat)
+        self.comment = Comment.objects.create(post=self.post, author=self.ada, text="x")
+        self.url = "/api/blog/reports/"
+
+    def test_visitors_cannot_report(self):
+        res = self.client.post(self.url, {"post": self.post.id, "reason": "spam"})
+        self.assertEqual(res.status_code, 401)
+
+    def test_a_member_can_report_a_post(self):
+        self.client.force_authenticate(self.bob)
+        res = self.client.post(self.url, {"post": self.post.id, "reason": "spam", "details": "Ads"})
+        self.assertEqual(res.status_code, 201)
+        report = Report.objects.get()
+        self.assertEqual((report.reporter, report.post, report.status), (self.bob, self.post, "open"))
+
+    def test_a_member_can_report_a_comment(self):
+        self.client.force_authenticate(self.bob)
+        res = self.client.post(self.url, {"comment": self.comment.id, "reason": "abuse"})
+        self.assertEqual(res.status_code, 201)
+        self.assertEqual(Report.objects.get().comment, self.comment)
+
+    def test_the_status_cannot_be_chosen_by_the_reporter(self):
+        self.client.force_authenticate(self.bob)
+        self.client.post(self.url, {"post": self.post.id, "reason": "spam", "status": "resolved"})
+        self.assertEqual(Report.objects.get().status, "open")
+
+    def test_exactly_one_target_is_needed(self):
+        self.client.force_authenticate(self.bob)
+        neither = self.client.post(self.url, {"reason": "spam"})
+        both = self.client.post(self.url, {"post": self.post.id, "comment": self.comment.id, "reason": "spam"})
+        self.assertEqual((neither.status_code, both.status_code), (400, 400))
+
+    def test_the_reason_must_be_a_known_one(self):
+        self.client.force_authenticate(self.bob)
+        res = self.client.post(self.url, {"post": self.post.id, "reason": "i dislike it"})
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("reason", res.data)
+
+    def test_you_cannot_report_your_own_content(self):
+        self.client.force_authenticate(self.ada)
+        self.assertEqual(self.client.post(self.url, {"post": self.post.id, "reason": "spam"}).status_code, 400)
+        self.assertEqual(self.client.post(self.url, {"comment": self.comment.id, "reason": "spam"}).status_code, 400)
+
+    def test_one_report_per_person_per_target(self):
+        self.client.force_authenticate(self.bob)
+        self.client.post(self.url, {"post": self.post.id, "reason": "spam"})
+        again = self.client.post(self.url, {"post": self.post.id, "reason": "abuse"})
+        self.assertEqual(again.status_code, 400)
+        self.assertEqual(Report.objects.count(), 1)
+        # Someone else can still report it, and the same person can report something else.
+        self.assertEqual(self.client.post(self.url, {"comment": self.comment.id, "reason": "spam"}).status_code, 201)
+        self.client.force_authenticate(self.root)
+        self.assertEqual(self.client.post(self.url, {"post": self.post.id, "reason": "spam"}).status_code, 201)
+
+    def test_drafts_cannot_be_reported(self):
+        draft = Post.objects.create(
+            title="d", content="c", author=self.ada, category=self.cat, status=Post.Status.DRAFT
+        )
+        self.client.force_authenticate(self.bob)
+        self.assertEqual(self.client.post(self.url, {"post": draft.id, "reason": "spam"}).status_code, 400)
+
+    def test_only_admins_can_read_reports(self):
+        Report.objects.create(reporter=self.bob, post=self.post, reason="spam")
+        self.client.force_authenticate(self.bob)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.client.force_authenticate(self.root)
+        res = self.client.get(self.url)
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(len(res.data["results"]), 1)
+
+    def test_an_admin_can_close_a_report_but_change_nothing_else(self):
+        report = Report.objects.create(reporter=self.bob, post=self.post, reason="spam")
+        url = f"{self.url}{report.id}/"
+        self.client.force_authenticate(self.bob)
+        self.assertEqual(self.client.patch(url, {"status": "resolved"}).status_code, 403)
+        self.client.force_authenticate(self.root)
+        self.assertEqual(self.client.patch(url, {"status": "resolved", "reason": "other"}).status_code, 200)
+        report.refresh_from_db()
+        self.assertEqual((report.status, report.reason), ("resolved", "spam"))
+        self.assertEqual(self.client.delete(url).status_code, 405)
+
+    def test_database_rules(self):
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Report.objects.create(reporter=self.bob, reason="spam")  # no target
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Report.objects.create(reporter=self.bob, post=self.post, comment=self.comment, reason="spam")
+        Report.objects.create(reporter=self.bob, post=self.post, reason="spam")
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Report.objects.create(reporter=self.bob, post=self.post, reason="abuse")
+
+    def test_reports_go_when_their_target_goes(self):
+        Report.objects.create(reporter=self.bob, post=self.post, reason="spam")
+        self.post.delete()
+        self.assertFalse(Report.objects.exists())

@@ -1,6 +1,7 @@
 from django.db.models import F, Q
 from rest_framework import viewsets, permissions
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 
@@ -37,6 +38,13 @@ class PostViewSet(viewsets.ModelViewSet):
                 qs = qs.filter(status=Post.Status.DRAFT, author=user) if user.is_authenticated else qs.none()
             else:
                 qs = qs.filter(status=Post.Status.PUBLISHED)
+
+        # "Following": only posts by people the user follows.
+        if self.request.query_params.get("following") == "1":
+            if user.is_authenticated:
+                qs = qs.filter(author__in=user.following.values("following"))
+            else:
+                qs = qs.none()
 
         q = self.request.query_params.get("q")
         category = self.request.query_params.get("category")
@@ -94,25 +102,33 @@ class PostViewSet(viewsets.ModelViewSet):
         post.saved_by.add(request.user)
         return Response({"saved": True})
 
-    # 🔥 CREATE COMMENT INSIDE POST
+    # 🔥 CREATE COMMENT INSIDE POST (send "parent" to reply to a comment)
     @action(detail=True, methods=["post"], permission_classes=[permissions.IsAuthenticated])
     def comment(self, request, pk=None):
         post = self.get_object()
         serializer = CommentSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        comment = serializer.save(author=request.user, post=post)
-        if post.author != request.user:
+        parent = serializer.validated_data.pop("parent", None)
+        if parent and parent.post_id != post.id:
+            raise ValidationError({"parent": "That comment is on another post."})
+
+        comment = serializer.save(author=request.user, post=post, parent=parent)
+
+        # A reply notifies the person answered. A new comment notifies the post's author.
+        receiver = parent.author if parent else post.author
+        if receiver != request.user:
             Notification.objects.create(
                 sender=request.user,
-                receiver=post.author,
-                notification_type="comment",
+                receiver=receiver,
+                notification_type="reply" if parent else "comment",
                 post=post,
                 comment=comment
             )
         return Response(serializer.data)
+
     @action(detail=True, methods=["get"])
     def comments(self, request, pk=None):
         post = self.get_object()
-        comments = post.comments.select_related("author").prefetch_related("replies")
+        comments = post.comments.filter(parent__isnull=True).select_related("author").prefetch_related("replies__author")
         serializer = CommentSerializer(comments, many=True, context={"request": request})
         return Response(serializer.data)

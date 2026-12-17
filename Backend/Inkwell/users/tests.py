@@ -3,10 +3,15 @@ import re
 from django.contrib.auth.models import User
 from django.contrib.auth.tokens import default_token_generator
 from django.core import mail
+from django.db import IntegrityError, transaction
 from django.test import override_settings
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from rest_framework.test import APITestCase
+
+from blog.models import Category, Notification, Post
+
+from .models import Follow
 
 STRONG = "Correct-horse-battery-9"
 
@@ -121,3 +126,81 @@ class PasswordResetTests(APITestCase):
         )
         self.assertEqual(res.status_code, 400)
         self.assertIn("new_password", res.data)
+
+
+
+class FollowTests(APITestCase):
+    def setUp(self):
+        self.ada = User.objects.create_user("ada", "a@example.com", "pw12345!")
+        self.bob = User.objects.create_user("bob", "b@example.com", "pw12345!")
+        self.cat = Category.objects.create(name="Tech")
+
+    def follow(self, username):
+        return self.client.post(f"/api/users/profiles/{username}/follow/")
+
+    def test_following_toggles(self):
+        self.client.force_authenticate(self.ada)
+        first = self.follow("bob")
+        self.assertEqual((first.status_code, first.data), (200, {"following": True, "followers_count": 1}))
+        second = self.follow("bob")
+        self.assertEqual(second.data, {"following": False, "followers_count": 0})
+        self.assertFalse(Follow.objects.exists())
+
+    def test_following_notifies_the_writer_once(self):
+        self.client.force_authenticate(self.ada)
+        self.follow("bob")
+        note = Notification.objects.get()
+        self.assertEqual((note.receiver, note.sender, note.notification_type), (self.bob, self.ada, "follow"))
+        self.follow("bob")  # unfollow: no new notification
+        self.assertEqual(Notification.objects.count(), 1)
+
+    def test_you_cannot_follow_yourself_or_a_missing_user(self):
+        self.client.force_authenticate(self.ada)
+        self.assertEqual(self.follow("ada").status_code, 400)
+        self.assertEqual(self.follow("nobody").status_code, 404)
+
+    def test_visitors_cannot_follow(self):
+        self.assertEqual(self.follow("bob").status_code, 401)
+
+    def test_public_profile(self):
+        Post.objects.create(title="a", content="c", author=self.bob, category=self.cat)
+        Post.objects.create(title="d", content="c", author=self.bob, category=self.cat, status="draft")
+        Follow.objects.create(follower=self.ada, following=self.bob)
+        res = self.client.get("/api/users/profiles/bob/")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(
+            (res.data["username"], res.data["posts_count"], res.data["followers_count"],
+             res.data["following_count"], res.data["is_following"], res.data["bio"]),
+            ("bob", 1, 1, 0, False, ""),
+        )
+        self.client.force_authenticate(self.ada)
+        self.assertTrue(self.client.get("/api/users/profiles/bob/").data["is_following"])
+        self.assertEqual(self.client.get("/api/users/profiles/nobody/").status_code, 404)
+
+    def test_the_following_feed_only_has_followed_writers(self):
+        Post.objects.create(title="From bob", content="c", author=self.bob, category=self.cat)
+        Post.objects.create(title="From ada", content="c", author=self.ada, category=self.cat)
+        carol = User.objects.create_user("carol", "c@example.com", "pw12345!")
+        Post.objects.create(title="From carol", content="c", author=carol, category=self.cat)
+        Follow.objects.create(follower=self.ada, following=self.bob)
+
+        def titles(**params):
+            return [p["title"] for p in self.client.get("/api/blog/posts/", params).data["results"]]
+
+        self.assertEqual(len(titles()), 3)
+        self.assertEqual(titles(following="1"), [])  # visitors follow nobody
+        self.client.force_authenticate(self.ada)
+        self.assertEqual(titles(following="1"), ["From bob"])
+
+    def test_database_rules(self):
+        Follow.objects.create(follower=self.ada, following=self.bob)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Follow.objects.create(follower=self.ada, following=self.bob)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Follow.objects.create(follower=self.ada, following=self.ada)
+        Follow.objects.create(follower=self.bob, following=self.ada)  # the other way round is fine
+
+    def test_deleting_a_user_removes_their_follows(self):
+        Follow.objects.create(follower=self.ada, following=self.bob)
+        self.bob.delete()
+        self.assertFalse(Follow.objects.exists())

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Category, Comment, Post, Reply, Tag
+from .models import Category, Comment, Post, Report, Tag
 
 
 @admin.register(Post)
@@ -14,15 +14,17 @@ class PostAdmin(admin.ModelAdmin):
 
 @admin.register(Comment)
 class CommentAdmin(admin.ModelAdmin):
-    list_display = ("author", "post", "created_at", "is_approved")
+    list_display = ("author", "post", "parent", "created_at", "is_approved")
     search_fields = ("text",)
     list_filter = ("is_approved",)
 
 
-@admin.register(Reply)
-class ReplyAdmin(admin.ModelAdmin):
-    list_display = ("author", "comment", "created_at", "is_approved")
-    list_filter = ("is_approved",)
+@admin.register(Report)
+class ReportAdmin(admin.ModelAdmin):
+    list_display = ("__str__", "reporter", "reason", "status", "created_at")
+    list_filter = ("status", "reason")
+    list_editable = ("status",)
+    search_fields = ("details",)
 
 
 @admin.register(Category)
